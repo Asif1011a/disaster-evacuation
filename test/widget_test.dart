@@ -1,30 +1,63 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:disaster_evacuation_app/app/app_state.dart';
+import 'package:disaster_evacuation_app/core/location/location_service.dart';
+import 'package:disaster_evacuation_app/core/network/network_service.dart';
+import 'package:disaster_evacuation_app/features/home/home_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
-import 'package:disaster_evacuation_app/main.dart';
+Widget _home(AppState state) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: state),
+        ChangeNotifierProvider(create: (_) => LocationService()),
+        ChangeNotifierProvider(create: (_) => NetworkService()),
+      ],
+      child: MaterialApp(home: HomeScreen()),
+    );
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  final spoken = <String>[];
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  setUp(() {
+    spoken.clear();
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
+      if (call.method == 'speak') spoken.add('${call.arguments}');
+      return 1;
+    });
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  // The home screen animates forever, so these tests use pump, not pumpAndSettle.
+  testWidgets('home shows every disaster type', (tester) async {
+    await tester.pumpWidget(_home(AppState()));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('SafeEvac'), findsOneWidget);
+    for (final type in ['Flood', 'Fire', 'Earthquake', 'Cyclone']) {
+      expect(find.text(type, skipOffstage: false), findsOneWidget);
+    }
+  });
+
+  testWidgets('choosing a disaster selects it and says it aloud', (tester) async {
+    final state = AppState();
+    await tester.pumpWidget(_home(state));
+    await tester.ensureVisible(find.text('Flood'));
+    await tester.pump();
+    await tester.tap(find.text('Flood'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(state.selectedDisaster, 'Flood');
+    expect(spoken.single, contains('Flood emergency selected'));
+  });
+
+  testWidgets('the emergency button lists the emergency contacts', (tester) async {
+    await tester.pumpWidget(_home(AppState()));
+    await tester.tap(find.text('EMERGENCY CALL'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Police'), findsOneWidget);
+    expect(find.text('Ambulance'), findsOneWidget);
   });
 }

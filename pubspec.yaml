@@ -1,19 +1,20 @@
 name: disaster_evacuation_app
-description: AI-powered offline-first disaster evacuation application
+description: Offline-first disaster evacuation app for Tamil Nadu
 publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
     sdk: flutter
 
   # Location & Maps
-  geolocator: ^10.1.0
-  flutter_map: ^6.1.0
-  latlong2: ^0.9.0
+  geolocator: ^14.2.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  maplibre_gl: ^0.28.1
   
   # Database (Offline Storage)
   sqflite: ^2.3.0
@@ -22,29 +23,27 @@ dependencies:
   
   # Network & API
   http: ^1.1.0
-  connectivity_plus: ^5.0.2
+  connectivity_plus: ^7.3.1
   
   # Voice & Audio
-  flutter_tts: ^3.8.3
+  flutter_tts: ^4.2.5
   
   # State Management
   provider: ^6.1.1
   
-  # UI Components
-  cached_network_image: ^3.3.0
-  
   # Utilities
-  intl: ^0.18.1
+  intl: ^0.20.3
   shared_preferences: ^2.2.2
-  permission_handler: ^11.1.0
+  permission_handler: ^13.1.1
   url_launcher: ^6.2.2
   
-  cupertino_icons: ^1.0.2
+  cupertino_icons: ^2.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^2.0.0
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.7
 
 flutter:
   uses-material-design: true
