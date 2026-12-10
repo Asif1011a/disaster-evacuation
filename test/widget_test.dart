@@ -2,7 +2,7 @@ import 'package:disaster_evacuation_app/app/app_state.dart';
 import 'package:disaster_evacuation_app/core/location/location_service.dart';
 import 'package:disaster_evacuation_app/core/network/network_service.dart';
 import 'package:disaster_evacuation_app/features/home/home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

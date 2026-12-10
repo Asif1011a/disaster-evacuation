@@ -4,10 +4,12 @@ import 'package:disaster_evacuation_app/app/theme.dart';
 import 'package:disaster_evacuation_app/core/location/location_service.dart';
 import 'package:disaster_evacuation_app/core/network/network_service.dart';
 import 'package:disaster_evacuation_app/features/home/home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
   @override
   _SplashScreenState createState() => _SplashScreenState();
 }

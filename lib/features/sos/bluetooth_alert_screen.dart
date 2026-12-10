@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 class BluetoothAlertScreen extends StatefulWidget {
   final Position currentPosition;
   final String message;
 
-  BluetoothAlertScreen({required this.currentPosition, required this.message});
+  const BluetoothAlertScreen({super.key, required this.currentPosition, required this.message});
 
   @override
   _BluetoothAlertScreenState createState() => _BluetoothAlertScreenState();
@@ -78,8 +78,8 @@ class _BluetoothAlertScreenState extends State<BluetoothAlertScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('DONE'),
               style: ElevatedButton.styleFrom(minimumSize: Size(double.infinity, 50)),
+              child: Text('DONE'),
             ),
           ],
         ),

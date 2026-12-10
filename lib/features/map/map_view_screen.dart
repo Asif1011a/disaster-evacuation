@@ -1,5 +1,5 @@
 import 'package:disaster_evacuation_app/features/places/shelter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,7 +8,7 @@ class MapViewScreen extends StatefulWidget {
   final Shelter shelter;
   final Position currentPosition;
 
-  MapViewScreen({required this.shelter, required this.currentPosition});
+  const MapViewScreen({super.key, required this.shelter, required this.currentPosition});
 
   @override
   _MapViewScreenState createState() => _MapViewScreenState();
@@ -152,27 +152,27 @@ class _MapViewScreenState extends State<MapViewScreen> {
                   heroTag: 'zoom_in',
                   mini: true,
                   onPressed: _zoomIn,
-                  child: Icon(Icons.add),
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.black,
+                  child: Icon(Icons.add),
                 ),
                 SizedBox(height: 8),
                 FloatingActionButton(
                   heroTag: 'zoom_out',
                   mini: true,
                   onPressed: _zoomOut,
-                  child: Icon(Icons.remove),
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.black,
+                  child: Icon(Icons.remove),
                 ),
                 SizedBox(height: 8),
                 FloatingActionButton(
                   heroTag: 'center_me',
                   mini: true,
                   onPressed: _centerOnMe,
-                  child: Icon(Icons.gps_fixed),
                   backgroundColor: Colors.blue,
                   foregroundColor: Colors.white,
+                  child: Icon(Icons.gps_fixed),
                 ),
               ],
             ),

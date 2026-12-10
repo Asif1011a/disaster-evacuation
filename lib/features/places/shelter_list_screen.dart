@@ -1,13 +1,13 @@
 import 'package:disaster_evacuation_app/core/database/app_database.dart';
 import 'package:disaster_evacuation_app/features/places/shelter.dart';
 import 'package:disaster_evacuation_app/features/routing/evacuation_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 class ShelterListScreen extends StatelessWidget {
   final Position currentPosition;
 
-  ShelterListScreen({required this.currentPosition});
+  const ShelterListScreen({super.key, required this.currentPosition});
 
   @override
   Widget build(BuildContext context) {

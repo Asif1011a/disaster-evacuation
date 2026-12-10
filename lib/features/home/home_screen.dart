@@ -7,10 +7,12 @@ import 'package:disaster_evacuation_app/core/voice/voice_service.dart';
 import 'package:disaster_evacuation_app/features/alerts/weather_data.dart';
 import 'package:disaster_evacuation_app/features/places/shelter_list_screen.dart';
 import 'package:disaster_evacuation_app/features/routing/evacuation_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }
@@ -102,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Container(
                   padding: EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.white.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -168,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     return AnimatedContainer(
                       duration: Duration(milliseconds: 300),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.1),
+                        color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected ? Colors.white : Colors.transparent,
@@ -227,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         label: Text('Shelters'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                          side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
                           padding: EdgeInsets.symmetric(vertical: 16),
                         ),
                       ),
@@ -244,7 +246,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         label: Text('Info'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                          side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
                           padding: EdgeInsets.symmetric(vertical: 16),
                         ),
                       ),
@@ -284,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Widget _buildWeatherCard(WeatherData weather) {
     return Card(
-      color: Colors.white.withOpacity(0.1),
+      color: Colors.white.withValues(alpha: 0.1),
       child: Padding(
         padding: EdgeInsets.all(16),
         child: Row(
@@ -336,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       decoration: BoxDecoration(
         gradient: RadialGradient(colors: [Colors.red.shade400, Colors.red.shade700]),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.red.shade900.withOpacity(0.5), blurRadius: 20, spreadRadius: 5)],
+        boxShadow: [BoxShadow(color: Colors.red.shade900.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: 5)],
       ),
       child: Material(
         color: Colors.transparent,

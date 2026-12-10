@@ -3,7 +3,7 @@ import 'package:disaster_evacuation_app/app/app_state.dart';
 import 'package:disaster_evacuation_app/core/database/app_database.dart';
 import 'package:disaster_evacuation_app/core/location/location_service.dart';
 import 'package:disaster_evacuation_app/core/network/network_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 void main() async {

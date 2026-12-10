@@ -1,7 +1,7 @@
 import 'package:disaster_evacuation_app/core/database/app_database.dart';
 import 'package:disaster_evacuation_app/features/alerts/weather_data.dart';
 import 'package:disaster_evacuation_app/features/places/shelter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppState extends ChangeNotifier {
   String? _selectedDisaster;

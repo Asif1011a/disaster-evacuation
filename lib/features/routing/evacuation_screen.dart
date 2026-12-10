@@ -4,14 +4,14 @@ import 'package:disaster_evacuation_app/core/voice/voice_service.dart';
 import 'package:disaster_evacuation_app/features/map/map_view_screen.dart';
 import 'package:disaster_evacuation_app/features/places/shelter.dart';
 import 'package:disaster_evacuation_app/features/sos/bluetooth_alert_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 class EvacuationScreen extends StatefulWidget {
   final Position currentPosition;
   final String disasterType;
 
-  EvacuationScreen({required this.currentPosition, required this.disasterType});
+  const EvacuationScreen({super.key, required this.currentPosition, required this.disasterType});
 
   @override
   _EvacuationScreenState createState() => _EvacuationScreenState();
@@ -86,7 +86,11 @@ class _EvacuationScreenState extends State<EvacuationScreen> {
           IconButton(
             onPressed: () {
               setState(() => _voiceActive = !_voiceActive);
-              if (_voiceActive) _speak(); else _voiceService.stop();
+              if (_voiceActive) {
+                _speak();
+              } else {
+                _voiceService.stop();
+              }
             },
             icon: Icon(_voiceActive ? Icons.volume_up : Icons.volume_off),
           ),
@@ -241,7 +245,7 @@ class _EvacuationScreenState extends State<EvacuationScreen> {
     return Container(
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

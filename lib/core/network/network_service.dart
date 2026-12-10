@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:disaster_evacuation_app/app/constants.dart';
 import 'package:disaster_evacuation_app/features/alerts/weather_data.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
 class NetworkService extends ChangeNotifier {
