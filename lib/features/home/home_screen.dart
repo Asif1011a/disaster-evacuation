@@ -1,416 +1,321 @@
-import 'package:disaster_evacuation_app/app/app_state.dart';
-import 'package:disaster_evacuation_app/app/constants.dart';
-import 'package:disaster_evacuation_app/app/theme.dart';
-import 'package:disaster_evacuation_app/core/location/location_service.dart';
-import 'package:disaster_evacuation_app/core/network/network_service.dart';
-import 'package:disaster_evacuation_app/core/voice/voice_service.dart';
-import 'package:disaster_evacuation_app/features/alerts/weather_data.dart';
-import 'package:disaster_evacuation_app/features/places/shelter_list_screen.dart';
-import 'package:disaster_evacuation_app/features/routing/evacuation_screen.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'dart:async';
+import 'dart:math';
 
-class HomeScreen extends StatefulWidget {
+import 'package:disaster_evacuation_app/app/navigation.dart';
+import 'package:disaster_evacuation_app/app/theme.dart';
+import 'package:disaster_evacuation_app/app/widgets.dart';
+import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
+import 'package:disaster_evacuation_app/features/alerts/alert.dart';
+import 'package:disaster_evacuation_app/features/alerts/alerts_screen.dart';
+import 'package:disaster_evacuation_app/features/alerts/alerts_state.dart';
+import 'package:disaster_evacuation_app/features/home/choose_panel.dart';
+import 'package:disaster_evacuation_app/features/home/home_sheet.dart';
+import 'package:disaster_evacuation_app/features/home/location_sheet.dart';
+import 'package:disaster_evacuation_app/features/journey/journey.dart';
+import 'package:disaster_evacuation_app/features/journey/journey_panels.dart';
+import 'package:disaster_evacuation_app/features/location/fix_location.dart';
+import 'package:disaster_evacuation_app/features/location/location_state.dart';
+import 'package:disaster_evacuation_app/features/map/map_layers.dart';
+import 'package:disaster_evacuation_app/features/map/safe_map.dart';
+import 'package:disaster_evacuation_app/features/places/place_sheet.dart';
+import 'package:disaster_evacuation_app/features/places/report_screen.dart';
+import 'package:disaster_evacuation_app/features/places/search_screen.dart';
+import 'package:disaster_evacuation_app/features/routing/route_models.dart';
+import 'package:disaster_evacuation_app/features/weather/day_risk.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The map, with one of three things on it: the home sheet, a choice of safe places, or live directions.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  _HomeScreenState createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
-  final VoiceService _voiceService = VoiceService();
-  late AnimationController _pulseController;
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static const _tamilNadu = GeoPoint(10.9, 78.4);
 
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      duration: Duration(seconds: 2),
-      vsync: this,
-    )..repeat(reverse: true);
+  final _map = GlobalKey<SafeMapState>();
+  var _following = true;
+  double _bearing = 0;
+
+  void _follow() {
+    final journey = ref.read(journeyProvider), where = ref.read(locationProvider);
+    if (!_following || where.point == null || journey?.status != JourneyStatus.going) return;
+    final progress = journey!.progress;
+    // Along the route rather than the compass, which swings about when standing still.
+    if (progress != null && progress.next.point.distanceTo(progress.point) > 8) {
+      _bearing = progress.point.bearingTo(progress.next.point);
+    }
+    if (where.heading != null) _bearing = where.heading!;
+    _map.currentState?.follow(where.point!, _bearing, zoom: journey.mode == TravelMode.walk ? 17 : 15.8);
   }
 
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
+  /// Shows everything between the user and where they are going.
+  void _showRoute(RoutePlan? plan, GeoPoint? goal) {
+    final here = ref.read(locationProvider).point;
+    _map.currentState?.showAll([?here, ...?plan?.points, ?goal]);
+  }
+
+  Future<void> _findMe() async {
+    await fixLocation(context, ref);
+    final where = ref.read(locationProvider);
+    if (where.point != null) await _map.currentState?.goTo(where.point!, zoom: where.exact ? 15.5 : 12);
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = Provider.of<AppState>(context);
-    final locationService = Provider.of<LocationService>(context);
-    final networkService = Provider.of<NetworkService>(context);
+    final journey = ref.watch(journeyProvider), choice = ref.watch(choiceProvider);
+    final start = ref.read(locationProvider).point;
+    final top = MediaQuery.paddingOf(context).top, scale = MediaQuery.textScalerOf(context).scale(1);
+    final going = journey != null, choosing = !going && choice != null;
+    final picked = choosing ? ref.watch(pickedProvider) : null;
+    final preview = choosing ? ref.watch(previewProvider).value : null;
+    final options = choosing ? ref.watch(choicePlanProvider).value?.options ?? const [] : const [];
 
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppTheme.primaryRed, AppTheme.darkRed, Color(0xFF4A0404)],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(20),
-            child: Column(
+    ref.listen(locationProvider.select((l) => (l.point, l.heading)), (before, next) {
+      if (going) return _follow();
+      final moved = before?.$1 == null || next.$1 == null || before!.$1!.distanceTo(next.$1!) > 1500;
+      // Jump to the user the first time they are found, but not on every small movement.
+      if (moved && next.$1 != null && !choosing) {
+        _map.currentState?.goTo(next.$1!, zoom: ref.read(locationProvider).exact ? 15 : 12);
+      }
+    });
+    ref.listen(previewProvider, (_, next) {
+      if (next.hasValue && !next.isLoading) _showRoute(next.value, ref.read(pickedProvider)?.place.point);
+    });
+    ref.listen(journeyProvider.select((j) => j?.plan), (_, plan) {
+      if (plan == null) return;
+      setState(() => _following = true);
+      _follow();
+    });
+    ref.listen(journeyProvider.select((j) => j == null), (_, ended) {
+      if (ended) _map.currentState?.level();
+    });
+
+    final List<GeoPoint>? route = going
+        ? journey.plan?.points ??
+              (journey.status == JourneyStatus.directionOnly && start != null ? [start, journey.place.point] : null)
+        : preview?.points;
+
+    return PopScope(
+      canPop: !going && !choosing,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) return;
+        going ? confirmEnd(context, ref) : ref.read(choiceProvider.notifier).close();
+      },
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final double sheet = going
+              ? 190 * min(scale, 1.4)
+              : choosing
+              ? box.maxHeight * 0.5
+              : 252 * min(scale, 1.4);
+          return Stack(
+            children: [
+              SafeMap(
+                key: _map,
+                start: start ?? _tamilNadu,
+                zoom: start == null ? 6.6 : 14.5,
+                padding: EdgeInsets.only(top: top + (going ? 130 : 84), bottom: sheet),
+                places: going
+                    ? const []
+                    : choosing
+                    ? [for (final o in options.take(8)) o.place]
+                    : ref.watch(shownPlacesProvider),
+                goal: going ? journey.place.point : picked?.place.point,
+                route: route,
+                onPlace: (place) =>
+                    choosing ? ref.read(choiceProvider.notifier).pick(place) : showPlace(context, place),
+                onDanger: going ? null : (id) => showDanger(context, id),
+                onHold: going || choosing ? null : (at) => openReport(context, at),
+                onTouched: () {
+                  if (going && _following) setState(() => _following = false);
+                },
+              ),
+              if (going)
+                Positioned(top: top + 10, left: 12, right: 12, child: DirectionBanner(journey))
+              else if (choosing)
+                Positioned(top: top + 10, left: 12, right: 12, child: ChooseHeader(choice.hazard))
+              else
+                Positioned(top: top + 10, left: 12, right: 12, child: const _TopCard()),
+              Positioned(
+                right: 12,
+                bottom: sheet + 12,
+                child: Column(
+                  children: [
+                    if (going) ...[
+                      MapButton(
+                        icon: Icons.zoom_out_map_rounded,
+                        label: 'See the whole route',
+                        onTap: () {
+                          setState(() => _following = false);
+                          _showRoute(journey.plan, journey.place.point);
+                        },
+                      ),
+                      if (!_following)
+                        MapButton(
+                          icon: Icons.navigation_rounded,
+                          label: 'Follow me',
+                          on: true,
+                          onTap: () {
+                            setState(() => _following = true);
+                            _follow();
+                          },
+                        ),
+                    ] else if (!choosing) ...[
+                      MapButton(
+                        icon: Icons.search_rounded,
+                        label: 'Search places',
+                        onTap: () => push<void>(context, const SearchScreen()),
+                      ),
+                      MapButton(icon: Icons.layers_rounded, label: 'Show on the map', onTap: () => showLayers(context)),
+                      MapButton(icon: Icons.my_location_rounded, label: 'Show where I am', onTap: _findMe),
+                    ],
+                  ],
+                ),
+              ),
+              if (going)
+                Positioned(left: 0, right: 0, bottom: 0, child: JourneyControls(journey))
+              else if (choosing)
+                ChooseSheet(key: ValueKey(choice.hazard), start: sheet)
+              else
+                HomeSheet(start: sheet),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Where the user is, whether an official warning covers them, and the weather.
+class _TopCard extends ConsumerWidget {
+  const _TopCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final where = ref.watch(locationProvider), here = ref.watch(alertsHereProvider);
+    final snapshot = ref.watch(alertsProvider).value, weather = ref.watch(weatherProvider).value;
+    final (status, tone) = where.point == null
+        ? (tr('Set your location'), Tone.blue)
+        : here.isNotEmpty
+        ? (here.length == 1 ? tr('1 warning here') : tr('{0} warnings here', [here.length]), here.first.level.tone)
+        : snapshot?.checked == null
+        ? (tr('Warnings not checked yet'), Tone.slate)
+        : snapshot!.failed && DateTime.now().difference(snapshot.checked!).inHours >= 1
+        ? (tr('Warnings last checked {0}', [agoText(snapshot.checked!)]), Tone.amber)
+        : (tr('No warnings here'), Tone.green);
+    return Column(
+      children: [
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: IntrinsicHeight(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppConstants.appName,
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                Expanded(
+                  child: InkWell(
+                    onTap: () => showLocationSheet(context),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
+                      child: Row(
+                        children: [
+                          where.searching
+                              ? const SizedBox.square(
+                                  dimension: 42,
+                                  child: Padding(
+                                    padding: EdgeInsets.all(10),
+                                    child: CircularProgressIndicator(strokeWidth: 2.6),
+                                  ),
+                                )
+                              : IconTile(where.chosen ? Icons.location_city_rounded : Icons.location_on_rounded, size: 42),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  where.district ?? (where.point == null ? 'SafeEvac' : tr('Your location')),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.titleLarge,
+                                ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      margin: const EdgeInsets.only(right: 6),
+                                      decoration: BoxDecoration(color: tone.strong(context), shape: BoxShape.circle),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        status,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.text.bodyMedium?.copyWith(
+                                          color: tone.strong(context),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Row(
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (weather != null)
+                  InkWell(
+                    onTap: () => ref.read(tabProvider.notifier).open(AppTab.alerts),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Semantics(
+                        label: '${weather.temperature.round()} degrees, ${sky(weather.code).$2}',
+                        excludeSemantics: true,
+                        child: Row(
                           children: [
-                            Icon(
-                              networkService.isOnline ? Icons.cloud_done : Icons.cloud_off,
-                              size: 16,
-                              color: networkService.isOnline ? Colors.greenAccent : Colors.orangeAccent,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              networkService.isOnline ? 'Online' : 'Offline Mode',
-                              style: TextStyle(color: Colors.white70),
-                            ),
+                            Icon(sky(weather.code).$1, color: skyColour(weather.code), size: 26),
+                            const SizedBox(width: 6),
+                            Text('${weather.temperature.round()}°', style: context.text.titleLarge),
                           ],
                         ),
-                      ],
-                    ),
-                    Icon(Icons.shield, size: 48, color: Colors.white),
-                  ],
-                ),
-                
-                SizedBox(height: 30),
-                
-                // Weather Card
-                if (networkService.isOnline && appState.weather != null)
-                  _buildWeatherCard(appState.weather!),
-                
-                SizedBox(height: 20),
-                
-                // Location Card
-                Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.location_on, color: Colors.white),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Your Location', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            Text(
-                              locationService.currentPosition != null
-                                  ? 'Lat: ${locationService.currentPosition!.latitude.toStringAsFixed(4)}'
-                                  : 'Getting location...',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (locationService.isLoading)
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(Colors.white),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                
-                SizedBox(height: 30),
-                
-                // Emergency Button
-                _buildEmergencyButton(),
-                
-                SizedBox(height: 30),
-                
-                Text(
-                  'Select Emergency Type',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-                
-                SizedBox(height: 16),
-                
-                // Disaster Grid
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.2,
-                  ),
-                  itemCount: AppConstants.disasterTypes.length,
-                  itemBuilder: (context, index) {
-                    final disaster = AppConstants.disasterTypes[index];
-                    final isSelected = appState.selectedDisaster == disaster['name'];
-                    
-                    return AnimatedContainer(
-                      duration: Duration(milliseconds: 300),
-                      decoration: BoxDecoration(
-                        color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected ? Colors.white : Colors.transparent,
-                          width: 3,
-                        ),
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            appState.setDisaster(disaster['name']);
-                            _voiceService.speak('${disaster['name']} emergency selected');
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(disaster['icon'], style: TextStyle(fontSize: 48)),
-                              SizedBox(height: 8),
-                              Text(
-                                disaster['name'],
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected ? AppTheme.primaryRed : Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                
-                SizedBox(height: 30),
-                
-                // Quick Actions
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          if (locationService.currentPosition != null) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ShelterListScreen(
-                                  currentPosition: locationService.currentPosition!,
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        icon: Icon(Icons.home),
-                        label: Text('Shelters'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                        ),
                       ),
                     ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Select a disaster type first!')),
-                          );
-                        },
-                        icon: Icon(Icons.info),
-                        label: Text('Info'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (locationService.currentPosition != null && appState.selectedDisaster != null) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EvacuationScreen(
-                  currentPosition: locationService.currentPosition!,
-                  disasterType: appState.selectedDisaster!,
-                ),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Select disaster type and enable location')),
-            );
-          }
-        },
-        icon: Icon(Icons.navigation),
-        label: Text('START EVACUATION'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.primaryRed,
-      ),
+        if (here.firstOrNull case final alert?) ...[const SizedBox(height: 8), _WarningStrip(alert)],
+      ],
     );
   }
+}
 
-  Widget _buildWeatherCard(WeatherData weather) {
-    return Card(
-      color: Colors.white.withValues(alpha: 0.1),
-      child: Padding(
-        padding: EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.wb_sunny, size: 48, color: Colors.white),
-            SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${weather.temperature.toStringAsFixed(1)}°C',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  Text(
-                    weather.description.toUpperCase(),
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.air, size: 16, color: Colors.white70),
-                    SizedBox(width: 4),
-                    Text('${weather.windSpeed} m/s', style: TextStyle(color: Colors.white70)),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Icon(Icons.water_drop, size: 16, color: Colors.white70),
-                    SizedBox(width: 4),
-                    Text('${weather.humidity}%', style: TextStyle(color: Colors.white70)),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+class _WarningStrip extends StatelessWidget {
+  const _WarningStrip(this.alert);
+  final Alert alert;
 
-  Widget _buildEmergencyButton() {
-    return Container(
-      height: 160,
-      decoration: BoxDecoration(
-        gradient: RadialGradient(colors: [Colors.red.shade400, Colors.red.shade700]),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.red.shade900.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: 5)],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _showEmergencyDialog(),
-          borderRadius: BorderRadius.circular(20),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ScaleTransition(
-                  scale: Tween(begin: 0.9, end: 1.1).animate(_pulseController),
-                  child: Icon(Icons.phone, size: 64, color: Colors.white),
-                ),
-                SizedBox(height: 12),
-                Text('EMERGENCY CALL', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('Tap for immediate help', style: TextStyle(color: Colors.white70)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showEmergencyDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.phone, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Emergency Contacts'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.local_police, color: Colors.red),
-              title: Text('Police'),
-              subtitle: Text('100'),
-              trailing: Icon(Icons.call, color: Colors.green),
-            ),
-            ListTile(
-              leading: Icon(Icons.fire_truck, color: Colors.red),
-              title: Text('Fire'),
-              subtitle: Text('101'),
-              trailing: Icon(Icons.call, color: Colors.green),
-            ),
-            ListTile(
-              leading: Icon(Icons.local_hospital, color: Colors.red),
-              title: Text('Ambulance'),
-              subtitle: Text('102'),
-              trailing: Icon(Icons.call, color: Colors.green),
-            ),
-            ListTile(
-              leading: Icon(Icons.help, color: Colors.red),
-              title: Text('Disaster Helpline'),
-              subtitle: Text('1078'),
-              trailing: Icon(Icons.call, color: Colors.green),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text('CLOSE'),
-          ),
-        ],
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: ListRow(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      leading: IconTile(alert.hazard?.icon ?? Icons.warning_rounded, solid: alert.level.solid, size: 42),
+      title: alert.type,
+      detail: '${tr(alert.level.label)} · ${tr('until {0}', [alertTime(alert.ends)])}',
+      maxLines: 1,
+      trailing: const Chevron(),
+      onTap: () => push<void>(context, AlertScreen(alert)),
+    ),
+  );
 }

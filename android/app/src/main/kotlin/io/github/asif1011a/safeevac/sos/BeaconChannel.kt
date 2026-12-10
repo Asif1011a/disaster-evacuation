@@ -20,8 +20,9 @@ object BeaconChannel {
             when (call.method) {
                 "start" -> {
                     val payload = call.arguments as? ByteArray
-                    if (payload == null || payload.size > BeaconService.MAX_PAYLOAD) {
-                        result.error("bad_payload", "Payload must be 1 to ${BeaconService.MAX_PAYLOAD} bytes", null)
+                    // No payload means: only listen, and pass other people's messages on.
+                    if (payload != null && payload.size != BeaconService.MESSAGE_SIZE) {
+                        result.error("bad_payload", "A message must be ${BeaconService.MESSAGE_SIZE} bytes", null)
                     } else {
                         try {
                             ContextCompat.startForegroundService(

@@ -1,7 +1,9 @@
 """Cut one area out of a large hosted PMTiles map, downloading only the tiles it needs.
 
 Usage:
-  python extract_map.py SOURCE_URL OUT.pmtiles SOUTH WEST NORTH EAST [MAX_ZOOM]
+  python extract_map.py SOURCE_URL OUT.pmtiles SOUTH WEST NORTH EAST [MAX_ZOOM [WORK_FOLDER]]
+
+With a WORK_FOLDER (from read_osm.py), close-up tiles outside Tamil Nadu are left out.
 
 The default source (https://build.protomaps.com) is OpenStreetMap data, so the app must
 credit "OpenStreetMap contributors".
@@ -13,6 +15,7 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from pmtiles.tile import Compression, TileType, deserialize_directory, deserialize_header, find_tile, zxy_to_tileid
 from pmtiles.writer import Writer
@@ -47,7 +50,19 @@ def tile_xy(lat, lon, z):
     return min(max(x, 0), n - 1), min(max(y, 0), n - 1)
 
 
-def main(url, out, south, west, north, east, max_zoom=14):
+def tile_box(x, y, z):
+    n = 2 ** z
+    lat = lambda row: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * row / n))))
+    return x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)
+
+
+def main(url, out, south, west, north, east, max_zoom=14, work=None):
+    state = None
+    if work:
+        import shapely
+        from make_places import tamil_nadu
+        state = tamil_nadu(work).simplify(0.004).buffer(0.03)
+        shapely.prepare(state)
     header = deserialize_header(fetch(url, 0, 127))
     if header['internal_compression'] != Compression.GZIP:
         sys.exit('Unsupported map file: directories are not gzip-compressed')
@@ -76,6 +91,8 @@ def main(url, out, south, west, north, east, max_zoom=14):
         x1, y1 = tile_xy(south, east, z)
         for x in range(x0, x1 + 1):
             for y in range(y0, y1 + 1):
+                if state is not None and z >= 10 and not state.intersects(shapely.box(*tile_box(x, y, z))):
+                    continue
                 tile_id = zxy_to_tileid(z, x, y)
                 place = locate(tile_id)
                 if place:
@@ -115,6 +132,6 @@ def main(url, out, south, west, north, east, max_zoom=14):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (7, 8):
+    if len(sys.argv) not in (7, 8, 9):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], *map(float, sys.argv[3:7]), *map(int, sys.argv[7:8]))
+    main(sys.argv[1], sys.argv[2], *map(float, sys.argv[3:7]), *map(int, sys.argv[7:8]), *map(Path, sys.argv[8:9]))

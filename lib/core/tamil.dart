@@ -1,0 +1,1 @@
+const tamilWords = <String, String>{};
