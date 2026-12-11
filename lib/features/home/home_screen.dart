@@ -6,10 +6,9 @@ import 'package:disaster_evacuation_app/app/theme.dart';
 import 'package:disaster_evacuation_app/app/widgets.dart';
 import 'package:disaster_evacuation_app/core/geo.dart';
 import 'package:disaster_evacuation_app/core/words.dart';
-import 'package:disaster_evacuation_app/features/alerts/alert.dart';
-import 'package:disaster_evacuation_app/features/alerts/alerts_screen.dart';
 import 'package:disaster_evacuation_app/features/alerts/alerts_state.dart';
 import 'package:disaster_evacuation_app/features/home/choose_panel.dart';
+import 'package:disaster_evacuation_app/features/home/home_answer.dart';
 import 'package:disaster_evacuation_app/features/home/home_sheet.dart';
 import 'package:disaster_evacuation_app/features/home/location_sheet.dart';
 import 'package:disaster_evacuation_app/features/journey/journey.dart';
@@ -43,6 +42,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Whether the map already shows where the user is, or they moved it themselves.
   var _placed = false;
+
+  /// Whether the user moved the map, so it must not jump to the nearest safe place by itself.
+  var _touched = false;
   double _bearing = 0;
 
   void _follow() {
@@ -83,6 +85,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final going = journey != null, choosing = !going && choice != null;
     final picked = choosing ? ref.watch(pickedProvider) : null;
     final preview = choosing ? ref.watch(previewProvider).value : null;
+    // On the home screen, the way to the nearest safe place is already drawn.
+    final nearest = going || choosing ? null : ref.watch(nearestWayProvider).value;
     final options = choosing ? ref.watch(choicePlanProvider).value?.options ?? const [] : const [];
 
     ref.listen(locationProvider.select((l) => (l.point, l.heading)), (before, next) {
@@ -97,6 +101,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.listen(previewProvider, (_, next) {
       if (going || ref.read(choiceProvider) == null || ref.read(pickedProvider) == null) return;
       if (next.hasValue && !next.isLoading) _showRoute(next.value, ref.read(pickedProvider)?.place.point);
+    });
+    ref.listen(homeHazardProvider, (_, _) => _touched = false);
+    ref.listen(nearestWayProvider, (_, next) {
+      if (going || choosing || _touched) return;
+      if (next.value case (final place, final plan)? when !next.isLoading) {
+        _placed = true;
+        _showRoute(plan, place.point);
+      }
     });
     ref.listen(journeyProvider.select((j) => j?.plan), (_, plan) {
       if (plan == null) return;
@@ -132,7 +144,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final List<GeoPoint>? route = going
         ? journey.plan?.points ??
               (journey.status == JourneyStatus.directionOnly && start != null ? [start, journey.place.point] : null)
-        : preview?.points;
+        : choosing
+        ? preview?.points
+        : nearest?.$2.points;
 
     return PopScope(
       canPop: !going && !choosing,
@@ -146,7 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ? 190 * min(scale, 1.4)
               : choosing
               ? box.maxHeight * 0.5
-              : 252 * min(scale, 1.4);
+              : min(388 * min(scale, 1.4), box.maxHeight * 0.56);
           return Stack(
             children: [
               SafeMap(
@@ -159,7 +173,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     : choosing
                     ? [for (final o in options.take(8)) o.place]
                     : ref.watch(shownPlacesProvider),
-                goal: going ? journey.place.point : picked?.place.point,
+                goal: going ? journey.place.point : (picked?.place ?? nearest?.$1)?.point,
                 route: route,
                 onPlace: (place) =>
                     choosing ? ref.read(choiceProvider.notifier).pick(place) : showPlace(context, place),
@@ -171,10 +185,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     _follow();
                   } else if (ref.read(choiceProvider) != null) {
                     _showRoute(ref.read(previewProvider).value, ref.read(pickedProvider)?.place.point);
+                  } else if (ref.read(nearestWayProvider).value case (final place, final plan)? when !_touched) {
+                    _showRoute(plan, place.point);
                   }
                 },
                 onTouched: () {
-                  _placed = true;
+                  _placed = _touched = true;
                   if (going && _following) setState(() => _following = false);
                 },
               ),
@@ -183,7 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               else if (choosing)
                 Positioned(top: top + 10, left: 12, right: 12, child: ChooseHeader(choice.hazard))
               else
-                Positioned(top: top + 10, left: 12, right: 12, child: const _TopCard()),
+                Positioned(top: top + 10, left: 12, right: 12, child: const _TopPills()),
               Positioned(
                 right: 12,
                 bottom: sheet + 12,
@@ -229,7 +245,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   highest: box.maxHeight - top - 78 * min(scale, 1.4),
                 )
               else
-                HomeSheet(controller: _sheet, start: sheet, highest: box.maxHeight - top - 92 * min(scale, 1.4)),
+                HomeSheet(controller: _sheet, start: sheet, highest: box.maxHeight - top - 74 * min(scale, 1.4)),
             ],
           );
         },
@@ -238,140 +254,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Where the user is, whether an official warning covers them, and the weather.
-class _TopCard extends ConsumerWidget {
-  const _TopCard();
+/// Where the user is, and the weather, floating on the map.
+class _TopPills extends ConsumerWidget {
+  const _TopPills();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final where = ref.watch(locationProvider), here = ref.watch(alertsHereProvider);
-    final snapshot = ref.watch(alertsProvider).value, weather = ref.watch(weatherProvider).value;
-    final (status, tone) = where.point == null
-        ? where.problem == LocationProblem.rough
-              ? (tr('Location not clear. Tap to set it'), Tone.amber)
-              : (tr('Set your location'), Tone.blue)
-        : where.old && where.time != null
-        ? (tr('You were here {0}. Tap to update', [agoText(where.time!)]), Tone.amber)
-        : here.isNotEmpty
-        ? (here.length == 1 ? tr('1 warning here') : tr('{0} warnings here', [here.length]), here.first.level.tone)
-        : snapshot?.checked == null
-        ? (tr('Warnings not checked yet'), Tone.slate)
-        : snapshot!.failed && DateTime.now().difference(snapshot.checked!).inHours >= 1
-        ? (tr('Warnings last checked {0}', [agoText(snapshot.checked!)]), Tone.amber)
-        : (tr('No warnings here'), Tone.green);
-    return Column(
+    final where = ref.watch(locationProvider), weather = ref.watch(weatherProvider).value;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => showLocationSheet(context),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
-                      child: Row(
-                        children: [
-                          where.searching
-                              ? const SizedBox.square(
-                                  dimension: 42,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(10),
-                                    child: CircularProgressIndicator(strokeWidth: 2.6),
-                                  ),
-                                )
-                              : IconTile(
-                                  where.chosen ? Icons.location_city_rounded : Icons.location_on_rounded,
-                                  size: 42,
-                                ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  where.district != null
-                                      ? tr(where.district!)
-                                      : (where.point == null ? 'SafeEvac' : tr('Your location')),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.titleLarge,
-                                ),
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      margin: const EdgeInsets.only(right: 6),
-                                      decoration: BoxDecoration(color: tone.strong(context), shape: BoxShape.circle),
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        status,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.text.bodyMedium?.copyWith(
-                                          color: tone.strong(context),
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+        Flexible(
+          child: _Floating(
+            onTap: () => showLocationSheet(context),
+            children: [
+              where.searching
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.6))
+                  : Icon(
+                      where.chosen ? Icons.location_city_rounded : Icons.location_on_rounded,
+                      color: Tone.blue.strong(context),
+                      size: 23,
                     ),
-                  ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  where.district != null
+                      ? tr(where.district!)
+                      : tr(where.point == null ? 'Set your location' : 'Your location'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleLarge?.copyWith(fontSize: 17),
                 ),
-                if (weather != null)
-                  InkWell(
-                    onTap: () => ref.read(tabProvider.notifier).open(AppTab.alerts),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Semantics(
-                        label: '${weather.temperature.round()} degrees, ${sky(weather.code).$2}',
-                        excludeSemantics: true,
-                        child: Row(
-                          children: [
-                            Icon(sky(weather.code).$1, color: skyColour(weather.code), size: 26),
-                            const SizedBox(width: 6),
-                            Text('${weather.temperature.round()}°', style: context.text.titleLarge),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+              ),
+              Icon(Icons.expand_more_rounded, color: context.muted, size: 22),
+            ],
+          ),
+        ),
+        if (weather != null) ...[
+          const SizedBox(width: 10),
+          Semantics(
+            label: '${weather.temperature.round()} degrees, ${sky(weather.code).$2}',
+            excludeSemantics: true,
+            child: _Floating(
+              onTap: () => ref.read(tabProvider.notifier).open(AppTab.alerts),
+              children: [
+                Icon(sky(weather.code).$1, color: skyColour(weather.code), size: 24),
+                const SizedBox(width: 7),
+                Text('${weather.temperature.round()}°', style: context.text.titleLarge?.copyWith(fontSize: 17)),
               ],
             ),
           ),
-        ),
-        if (here.firstOrNull case final alert?) ...[const SizedBox(height: 8), _WarningStrip(alert)],
+        ],
       ],
     );
   }
 }
 
-class _WarningStrip extends StatelessWidget {
-  const _WarningStrip(this.alert);
-  final Alert alert;
+class _Floating extends StatelessWidget {
+  const _Floating({required this.children, required this.onTap});
+  final List<Widget> children;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: EdgeInsets.zero,
-    child: ListRow(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      leading: IconTile(alert.hazard?.icon ?? Icons.warning_rounded, solid: alert.level.solid, size: 42),
-      title: alert.type,
-      detail: '${tr(alert.level.label)} · ${tr('until {0}', [alertTime(alert.ends)])}',
-      maxLines: 1,
-      trailing: const Chevron(),
-      onTap: () => push<void>(context, AlertScreen(alert)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 16, offset: const Offset(0, 4))],
+      ),
+      child: Material(
+        color: c.surface,
+        shape: StadiumBorder(side: context.dark ? BorderSide(color: c.line) : BorderSide.none),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Row(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        ),
+      ),
+    );
+  }
 }

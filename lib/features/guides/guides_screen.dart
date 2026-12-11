@@ -53,38 +53,15 @@ class _GuidesScreenState extends State<GuidesScreen> {
           if (groups.every((g) => g.$2.isEmpty))
             const Padding(
               padding: EdgeInsets.only(top: 20),
-              child: Notice(icon: Icons.search_off_rounded, text: 'No guide matches. Try one simple word, or call 112.'),
+              child: Notice(
+                icon: Icons.search_off_rounded,
+                text: 'No guide matches. Try one simple word, or call 112.',
+              ),
             ),
           for (final (title, guides) in groups)
             if (guides.isNotEmpty) ...[
               SectionTitle(title),
-              LayoutBuilder(
-                builder: (context, box) => Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final g in guides)
-                      SizedBox(
-                        width: (box.maxWidth - 12) / 2,
-                        child: AppCard(
-                          padding: const EdgeInsets.all(14),
-                          onTap: () => push<void>(context, GuideScreen(g)),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 98),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                IconTile(g.icon, tone: g.hazard?.tone ?? Tone.rose, size: 48),
-                                const SizedBox(height: 12),
-                                Text(tr(g.title), style: context.text.titleMedium),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              TileGrid(wideFirst: true, children: [for (final (i, g) in guides.indexed) _GuideTile(g, lead: i == 0)]),
             ],
           const SectionTitle('Emergency numbers'),
           RowGroup(
@@ -100,6 +77,60 @@ class _GuidesScreenState extends State<GuidesScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _GuideTile extends StatelessWidget {
+  const _GuideTile(this.guide, {required this.lead});
+  final Guide guide;
+
+  /// The first one in a list is drawn across the screen in full colour.
+  final bool lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = guide.hazard?.tone ?? Tone.rose;
+    final icon = Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        color: lead ? Colors.white.withValues(alpha: 0.18) : tone.soft(context),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(guide.icon, color: lead ? Colors.white : tone.strong(context), size: 27),
+    );
+    void open() => push<void>(context, GuideScreen(guide));
+    if (lead) {
+      return HeroCard(
+        colour: guide.hazard == null ? const Color(0xFFC42B4B) : null,
+        onTap: open,
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(tr(guide.title), style: context.text.titleLarge?.copyWith(color: Colors.white, fontSize: 20)),
+            ),
+            const Icon(Icons.arrow_forward_rounded),
+          ],
+        ),
+      );
+    }
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: open,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 100),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            icon,
+            const SizedBox(height: 12),
+            Text(tr(guide.title), style: context.text.titleMedium),
+          ],
+        ),
       ),
     );
   }

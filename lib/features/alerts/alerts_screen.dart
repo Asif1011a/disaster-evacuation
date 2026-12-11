@@ -31,7 +31,9 @@ class AlertsScreen extends ConsumerWidget {
     final snapshot = ref.watch(alertsProvider).value, here = ref.watch(alertsHereProvider);
     final where = ref.watch(locationProvider), weather = ref.watch(weatherProvider).value;
     final saved = ref.watch(settingsProvider.select((s) => s.saved));
-    final elsewhere = (snapshot?.active(DateTime.now()) ?? const <Alert>[]).where((a) => !here.any((h) => h.id == a.id));
+    final elsewhere = (snapshot?.active(DateTime.now()) ?? const <Alert>[]).where(
+      (a) => !here.any((h) => h.id == a.id),
+    );
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -57,11 +59,7 @@ class AlertsScreen extends ConsumerWidget {
             if (here.isEmpty)
               _AllClear(known: snapshot?.checked != null && where.point != null, district: where.district)
             else
-              for (final a in here)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AlertCard(a),
-                ),
+              for (final a in here) Padding(padding: const EdgeInsets.only(bottom: 10), child: AlertCard(a)),
             for (final p in saved)
               for (final a in ref.watch(alertsAtProvider(p.point)))
                 if (!here.any((h) => h.id == a.id))
@@ -85,6 +83,8 @@ class AlertsScreen extends ConsumerWidget {
             ],
             if (weather != null) ...[
               const SectionTitle('Next 24 hours'),
+              _Now(weather),
+              const SizedBox(height: 10),
               _Risks(risksToday(weather, DateTime.now())),
               const SectionTitle('7-day forecast'),
               _Week(weather.days),
@@ -112,15 +112,12 @@ class _AllClear extends StatelessWidget {
   final String? district;
 
   @override
-  Widget build(BuildContext context) => AppCard(
+  Widget build(BuildContext context) => HeroCard(
+    colour: known ? const Color(0xFF0B7A3F) : const Color(0xFF475467),
+    padding: const EdgeInsets.all(20),
     child: Row(
       children: [
-        IconTile(
-          known ? Icons.verified_user_rounded : Icons.cloud_off_rounded,
-          solid: known ? Solid.safe : null,
-          tone: Tone.slate,
-          size: 54,
-        ),
+        Icon(known ? Icons.gpp_good_rounded : Icons.cloud_off_rounded, size: 58),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -130,12 +127,12 @@ class _AllClear extends StatelessWidget {
                 known
                     ? (district == null ? tr('No warnings here') : tr('No warnings in {0}', [tr(district!)]))
                     : tr('Warnings are not known yet'),
-                style: context.text.titleLarge,
+                style: context.text.headlineSmall?.copyWith(color: Colors.white),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(
                 tr('If you see danger, act on it. Do not wait for a warning.'),
-                style: context.text.bodyMedium?.copyWith(color: context.muted),
+                style: context.text.bodyMedium?.copyWith(color: Colors.white),
               ),
             ],
           ),
@@ -189,22 +186,93 @@ class AlertCard extends StatelessWidget {
   );
 }
 
+/// The weather now, large enough to read at a glance.
+class _Now extends StatelessWidget {
+  const _Now(this.weather);
+  final Weather weather;
+
+  @override
+  Widget build(BuildContext context) => HeroCard(
+    padding: const EdgeInsets.fromLTRB(20, 14, 18, 14),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${weather.temperature.round()}°',
+                style: context.text.displaySmall?.copyWith(color: Colors.white, fontSize: 46),
+              ),
+              Text(tr(sky(weather.code).$2), style: context.text.titleMedium?.copyWith(color: Colors.white)),
+              Text(
+                tr('Feels like {0}°', [weather.feels.round()]),
+                style: context.text.bodyMedium?.copyWith(color: HeroCard.quiet),
+              ),
+            ],
+          ),
+        ),
+        Icon(sky(weather.code).$1, color: skyColour(weather.code), size: 76),
+      ],
+    ),
+  );
+}
+
+/// What the weather could do in the next 24 hours: one tile each, then advice for anything above low.
 class _Risks extends StatelessWidget {
   const _Risks(this.risks);
   final List<Risk> risks;
 
   @override
-  Widget build(BuildContext context) => RowGroup(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      TileGrid(
+        children: [
+          for (final r in risks)
+            AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  IconTile(r.icon, tone: r.level.tone, size: 42),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(r.value, style: context.text.titleLarge?.copyWith(fontSize: 17)),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text.rich(
+                            TextSpan(
+                              text: '${tr(r.name)} · ',
+                              children: [
+                                TextSpan(
+                                  text: tr(r.level.label),
+                                  style: TextStyle(color: r.level.tone.strong(context), fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                            style: context.text.bodyMedium?.copyWith(color: context.muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
       for (final r in risks)
-        ListRow(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          leading: IconTile(r.icon, tone: r.level.tone),
-          title: '${tr(r.name)} · ${r.value}',
-          detail: r.advice,
-          maxLines: 3,
-          trailing: Pill(r.level.label, tone: r.level.tone),
-        ),
+        if (r.level != RiskLevel.low)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Notice(icon: r.icon, tone: r.level.tone, title: r.name, text: r.advice),
+          ),
     ],
   );
 }
@@ -230,7 +298,10 @@ class _Week extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 54,
-                    child: Text(i == 0 ? tr('Today') : tr(DateFormat('EEE').format(d.date)), style: context.text.titleMedium),
+                    child: Text(
+                      i == 0 ? tr('Today') : tr(DateFormat('EEE').format(d.date)),
+                      style: context.text.titleMedium,
+                    ),
                   ),
                   Icon(sky(d.code).$1, color: skyColour(d.code), size: 24, semanticLabel: tr(sky(d.code).$2)),
                   SizedBox(
@@ -252,7 +323,9 @@ class _Week extends StatelessWidget {
                         decoration: BoxDecoration(color: context.colours.sunk, borderRadius: BorderRadius.circular(3)),
                         child: Container(
                           width: max(6, box.maxWidth * (d.high - d.low) / range),
-                          margin: EdgeInsets.only(left: max(0, min(box.maxWidth - 6, box.maxWidth * (d.low - low) / range))),
+                          margin: EdgeInsets.only(
+                            left: max(0, min(box.maxWidth - 6, box.maxWidth * (d.low - low) / range)),
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(3),
                             gradient: const LinearGradient(colors: [Color(0xFF4FA3F7), Color(0xFFF5A524)]),
@@ -295,7 +368,8 @@ class _Quakes extends ConsumerWidget {
                 ),
               ),
               title: q.place,
-              detail: '${agoText(q.time)}${point == null ? '' : ' · ${tr('{0} away', [distanceText(q.point.distanceTo(point))])}'}',
+              detail:
+                  '${agoText(q.time)}${point == null ? '' : ' · ${tr('{0} away', [distanceText(q.point.distanceTo(point))])}'}',
             ),
         ],
       ),
@@ -304,7 +378,10 @@ class _Quakes extends ConsumerWidget {
         text: 'None above magnitude 3.5 within 800 km in the last 7 days. Source: US Geological Survey.',
       ),
       AsyncError() => const Notice(icon: Icons.cloud_off_rounded, text: 'Needs internet. Pull down to try again.'),
-      _ => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+      _ => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      ),
     };
   }
 }
@@ -399,7 +476,10 @@ class AlertScreen extends ConsumerWidget {
                       children: [
                         Icon(icon, size: 21, color: context.muted),
                         const SizedBox(width: 12),
-                        SizedBox(width: 80, child: Text(tr(label), style: context.text.bodyMedium?.copyWith(color: context.muted))),
+                        SizedBox(
+                          width: 80,
+                          child: Text(tr(label), style: context.text.bodyMedium?.copyWith(color: context.muted)),
+                        ),
                         Expanded(child: Text(value, style: context.text.bodyMedium)),
                       ],
                     ),

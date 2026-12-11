@@ -37,7 +37,15 @@ const tamilWords = <String, String>{
   'See the whole route': 'முழு வழியையும் காட்டு',
 
   // Location
-  'Location not clear. Tap to set it': 'இடம் தெளிவாக இல்லை. தொட்டு அமைக்கவும்',
+  'Location not clear': 'இடம் தெளிவாக இல்லை',
+  'Are you still here?': 'இன்னும் இங்கே இருக்கிறீர்களா?',
+  'Warnings may be out of date': 'எச்சரிக்கைகள் பழையதாக இருக்கலாம்',
+  'Nearest safe place': 'அருகில் உள்ள பாதுகாப்பான இடம்',
+  'Nearest hospital': 'அருகில் உள்ள மருத்துவமனை',
+  'Not confirmed open': 'திறந்திருப்பது உறுதி செய்யப்படவில்லை',
+  'From the middle of your district, not from you': 'உங்கள் இடத்திலிருந்து அல்ல, மாவட்டத்தின் நடுவிலிருந்து',
+  'From where you were {0}': '{0} நீங்கள் இருந்த இடத்திலிருந்து',
+  'Go': 'செல்',
   'You were here {0}. Tap to update': '{0} இங்கு இருந்தீர்கள். தொட்டு புதுப்பிக்கவும்',
   'Your phone is only guessing where you are': 'உங்கள் இடத்தைத் தொலைபேசி ஊகிக்க மட்டுமே செய்கிறது',
   'Go outside or near a window, and allow "Precise" location for SafeEvac. Then try again.':

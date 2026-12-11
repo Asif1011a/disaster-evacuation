@@ -88,9 +88,7 @@ class _Frame extends ConsumerWidget {
               ),
             ),
           Expanded(
-            child: practice == null
-                ? child
-                : MediaQuery.removePadding(context: context, removeTop: true, child: child),
+            child: practice == null ? child : MediaQuery.removePadding(context: context, removeTop: true, child: child),
           ),
         ],
       ),
@@ -193,9 +191,18 @@ class _BottomBar extends ConsumerWidget {
                   isLabelVisible: badge > 0,
                   backgroundColor: Solid.sos,
                   textColor: Colors.white,
-                  child: Icon(icon, size: 26, color: colour),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 54,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: selected ? Tone.blue.soft(context) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(icon, size: 24, color: colour),
+                  ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   tr(label),
                   maxLines: 1,
@@ -219,7 +226,9 @@ class _BottomBar extends ConsumerWidget {
         top: false,
         child: Container(
           height: 68,
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.line)),
+          ),
           child: Row(
             children: [
               item(AppTab.map, Icons.map_rounded, 'Map'),

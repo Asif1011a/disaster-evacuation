@@ -59,17 +59,22 @@ class _SosScreenState extends ConsumerState<SosScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           Text(tr('SOS'), style: context.text.displaySmall),
-          const SizedBox(height: 22),
-          Center(
-            child: HoldButton(on: on, onHeld: _everything, onStop: notifier.stopAll),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            tr(
-              on ? 'Your phone is calling for help. Tap the button to stop.' : 'Starts the siren, flashes the torch, sends SOS to phones nearby and prepares a text to your family.',
+          const SizedBox(height: 16),
+          HeroCard(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+            child: Column(
+              children: [
+                HoldButton(on: on, onHeld: _everything, onStop: notifier.stopAll),
+                const SizedBox(height: 14),
+                Text(
+                  tr(
+                    on ? 'Your phone is calling for help. Tap the button to stop.' : 'Starts the siren, flashes the torch, sends SOS to phones nearby and prepares a text to your family.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: context.text.bodyMedium?.copyWith(color: Colors.white),
+                ),
+              ],
             ),
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium?.copyWith(color: context.muted),
           ),
           if (sos.problem case final problem?) ...[
             const SizedBox(height: 14),
@@ -374,14 +379,14 @@ class _Rings extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero), full = size.width / 2;
-    final soft = Paint()..color = Solid.sos.withValues(alpha: 0.12);
+    final soft = Paint()..color = Solid.sos.withValues(alpha: 0.26);
     if (pulse case final p?) {
       for (final shift in const [0.0, 0.5]) {
         final t = (p + shift) % 1;
         canvas.drawCircle(
           centre,
           full * (0.74 + 0.26 * t),
-          Paint()..color = Solid.sos.withValues(alpha: 0.3 * (1 - t)),
+          Paint()..color = Solid.sos.withValues(alpha: 0.55 * (1 - t)),
         );
       }
     } else {

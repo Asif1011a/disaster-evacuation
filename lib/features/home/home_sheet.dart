@@ -6,6 +6,7 @@ import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/alerts/alerts_state.dart';
 import 'package:disaster_evacuation_app/features/family/check_in.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
+import 'package:disaster_evacuation_app/features/home/home_answer.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/map/map_icons.dart';
 import 'package:disaster_evacuation_app/features/me/readiness.dart';
@@ -15,7 +16,6 @@ import 'package:disaster_evacuation_app/features/places/place_sheet.dart';
 import 'package:disaster_evacuation_app/features/places/report_screen.dart';
 import 'package:disaster_evacuation_app/features/settings/settings.dart';
 import 'package:disaster_evacuation_app/features/weather/day_risk.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,8 +33,12 @@ class HomeSheet extends ConsumerWidget {
       highest: highest,
       controller: controller,
       children: [
-        const _SafePlaceButton(),
-        const SizedBox(height: 16),
+        const StatusLine(),
+        const SizedBox(height: 12),
+        const AnswerCard(),
+        const SizedBox(height: 10),
+        const HazardChips(),
+        const SizedBox(height: 18),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -97,47 +101,6 @@ class HomeSheet extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _SafePlaceButton extends StatelessWidget {
-  const _SafePlaceButton();
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: context.colours.brand,
-    borderRadius: BorderRadius.circular(20),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        showHazards(context);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.directions_run_rounded, color: Colors.white, size: 27),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                tr('Find a safe place'),
-                style: context.text.titleLarge?.copyWith(color: Colors.white, fontSize: 19),
-              ),
-            ),
-            const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// Asks what is happening. The answer changes the advice, the places and the route.

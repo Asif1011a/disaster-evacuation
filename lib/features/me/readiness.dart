@@ -35,8 +35,9 @@ final readinessProvider = Provider<Readiness>((ref) {
 });
 
 class ReadyRing extends StatelessWidget {
-  const ReadyRing(this.ready, {super.key, required this.size});
+  const ReadyRing(this.ready, {super.key, required this.size, this.onNavy = false});
   final Readiness ready;
+  final bool onNavy;
   final double size;
 
   @override
@@ -54,15 +55,15 @@ class ReadyRing extends StatelessWidget {
               value: value,
               strokeWidth: size * 0.11,
               strokeCap: StrokeCap.round,
-              color: Solid.safe,
-              backgroundColor: context.colours.line,
+              color: onNavy ? const Color(0xFF3DDC97) : Solid.safe,
+              backgroundColor: onNavy ? Colors.white24 : context.colours.line,
             ),
           ),
         ),
         Text(
           '${ready.done}/${ready.total}',
           textScaler: TextScaler.noScaling,
-          style: context.text.titleMedium?.copyWith(fontSize: size * 0.27),
+          style: context.text.titleMedium?.copyWith(fontSize: size * 0.27, color: onNavy ? Colors.white : null),
         ),
       ],
     ),

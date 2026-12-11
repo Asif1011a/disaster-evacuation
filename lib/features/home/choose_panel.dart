@@ -169,7 +169,7 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: context.colours.surface,
-                border: Border(top: BorderSide(color: context.colours.line)),
+                boxShadow: [BoxShadow(color: context.colours.shadow, blurRadius: 16, offset: const Offset(0, -3))],
               ),
               child: SafeArea(
                 top: false,
@@ -284,24 +284,21 @@ class _OptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final place = option.place, c = context.colours, why = reasons(place, situation);
+    final quiet = selected ? HeroCard.quiet : c.muted, strong = selected ? Colors.white : c.ink;
     return Semantics(
       button: true,
       selected: selected,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        decoration: BoxDecoration(
-          color: selected ? Tone.blue.soft(context) : c.sunk,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? c.brand : Colors.transparent, width: 2),
-        ),
+        decoration: BoxDecoration(color: selected ? c.hero : c.sunk, borderRadius: BorderRadius.circular(20)),
         child: Material(
           type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -315,19 +312,19 @@ class _OptionCard extends StatelessWidget {
                           children: [
                             Text(
                               place.title,
-                              style: context.text.titleMedium,
+                              style: context.text.titleMedium?.copyWith(color: strong),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               '${tr(place.kind.label)} · ${distanceText(option.metres)}',
-                              style: context.text.bodyMedium?.copyWith(color: c.muted),
+                              style: context.text.bodyMedium?.copyWith(color: quiet),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
-                      TravelTime(option),
+                      TravelTime(option, colour: strong),
                     ],
                   ),
                   if (selected) ...[
@@ -346,9 +343,10 @@ class _OptionCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(tr(place.trust), style: context.text.bodySmall?.copyWith(color: c.muted)),
+                          child: Text(tr(place.trust), style: context.text.bodySmall?.copyWith(color: quiet)),
                         ),
                         TextButton(
+                          style: TextButton.styleFrom(foregroundColor: Colors.white),
                           onPressed: () => showPlace(context, place, hazard: situation.hazard),
                           child: Text(tr('Details')),
                         ),

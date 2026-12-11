@@ -39,6 +39,32 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// The navy card that gives the answer on a screen. Text on it is white.
+class HeroCard extends StatelessWidget {
+  const HeroCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.colour});
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+  final Color? colour;
+
+  /// Supporting text on navy.
+  static const quiet = Color(0xFFB4C2E0);
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    colour: colour ?? context.colours.hero,
+    padding: padding,
+    onTap: onTap,
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(color: Colors.white),
+      child: IconTheme.merge(
+        data: const IconThemeData(color: Colors.white),
+        child: child,
+      ),
+    ),
+  );
+}
+
 /// An icon on a softly tinted, rounded square.
 class IconTile extends StatelessWidget {
   const IconTile(this.icon, {super.key, this.tone = Tone.blue, this.size = 46, this.solid});
@@ -110,6 +136,34 @@ class ListRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Tiles in two columns. The first can stretch across both, and so does a last one that would be left alone.
+class TileGrid extends StatelessWidget {
+  const TileGrid({super.key, required this.children, this.wideFirst = false, this.gap = 10});
+  final List<Widget> children;
+  final bool wideFirst;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final alone = (children.length - (wideFirst ? 1 : 0)).isOdd;
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final (i, child) in children.indexed)
+            SizedBox(
+              width: (wideFirst && i == 0) || (alone && i == children.length - 1)
+                  ? box.maxWidth
+                  : (box.maxWidth - gap) / 2,
+              child: child,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Several rows in one card.

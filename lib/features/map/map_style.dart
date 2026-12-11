@@ -201,7 +201,7 @@ String mapStyle(MapFiles files, {required bool dark}) {
         'source': 'route',
         'filter': ['has', 'gap'],
         'layout': {'line-cap': 'round'},
-        'paint': {'line-color': dark ? '#5B93FF' : '#2563EB', 'line-width': 6, 'line-dasharray': [0, 1.9]},
+        'paint': {'line-color': dark ? '#5B93FF' : '#1F5EFF', 'line-width': 6, 'line-dasharray': [0, 1.9]},
       },
       {
         'id': 'route-line',
@@ -209,7 +209,7 @@ String mapStyle(MapFiles files, {required bool dark}) {
         'source': 'route',
         'filter': ['!', ['has', 'gap']],
         'layout': {'line-cap': 'round', 'line-join': 'round'},
-        'paint': {'line-color': dark ? '#5B93FF' : '#2563EB', 'line-width': zoom([10, 4.5, 17, 11])},
+        'paint': {'line-color': dark ? '#5B93FF' : '#1F5EFF', 'line-width': zoom([10, 4.5, 17, 11])},
       },
       for (final source in files.keys)
         label('$source-streets-names', source, 'roads', {
@@ -248,7 +248,7 @@ String mapStyle(MapFiles files, {required bool dark}) {
         'type': 'fill',
         'source': 'me',
         'filter': polygon,
-        'paint': {'fill-color': '#2563EB', 'fill-opacity': 0.12},
+        'paint': {'fill-color': '#1F5EFF', 'fill-opacity': 0.12},
       },
       {
         'id': 'me',
@@ -257,7 +257,7 @@ String mapStyle(MapFiles files, {required bool dark}) {
         'filter': ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'heading']]],
         'paint': {
           'circle-radius': 8.5,
-          'circle-color': '#2563EB',
+          'circle-color': '#1F5EFF',
           'circle-stroke-color': '#FFFFFF',
           'circle-stroke-width': 3,
         },

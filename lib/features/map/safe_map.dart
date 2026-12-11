@@ -118,7 +118,7 @@ class SafeMapState extends ConsumerState<SafeMap> {
       CameraUpdate.newLatLngBounds(
         LatLngBounds(southwest: LatLng(box.south, box.west), northeast: LatLng(box.north, box.east)),
         left: 48,
-        right: 48,
+        right: 84, // Clear of the map buttons.
         top: 48,
         bottom: 48,
       ),
@@ -139,13 +139,18 @@ class SafeMapState extends ConsumerState<SafeMap> {
   Future<void> _styleLoaded() async {
     final map = _map;
     if (map == null) return;
-    for (final MapEntry(:key, :value) in (await drawMapIcons()).entries) {
-      await map.addImage(key, value, false, mapIconScale);
+    try {
+      for (final MapEntry(:key, :value) in (await drawMapIcons()).entries) {
+        await map.addImage(key, value, false, mapIconScale);
+      }
+      // The screen may have been closed, or the map made again in dark colours, in the meantime.
+      if (!mounted || !identical(map, _map)) return;
+      _ready = true;
+      await map.updateContentInsets(widget.padding);
+    } on PlatformException {
+      return;
     }
-    if (!mounted) return;
-    _ready = true;
-    await map.updateContentInsets(widget.padding);
-    if (!mounted) return;
+    if (!mounted || !identical(map, _map)) return;
     _streetsAt = _placesAt = null;
     _drawMe(ref.read(locationProvider));
     _drawDanger(ref.read(dangerProvider));

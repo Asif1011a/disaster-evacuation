@@ -55,7 +55,7 @@ class DirectionBanner extends ConsumerWidget {
     final colour = switch (journey.status) {
       JourneyStatus.noSafeWay => Solid.sos,
       JourneyStatus.arrived => const Color(0xFF0B7A3B),
-      _ => const Color(0xFF1D4FC4),
+      _ => context.colours.hero,
     };
     final toPlace = here?.bearingTo(place.point) ?? 0;
     final (Widget icon, String big, String small) = switch (journey.status) {
@@ -80,7 +80,12 @@ class DirectionBanner extends ConsumerWidget {
       ),
       JourneyStatus.arrived => (const Icon(Icons.check_circle_rounded, size: 48), tr('You have arrived'), place.title),
       JourneyStatus.going => (
-        Icon(turnIcon(p!.next.turn), size: 56),
+        Container(
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(color: context.colours.brand, borderRadius: BorderRadius.circular(20)),
+          child: Icon(turnIcon(p!.next.turn), size: 50),
+        ),
         distanceText(p.toNext),
         p.next.turn == Turn.arrive ? place.title : p.next.instruction,
       ),
@@ -103,7 +108,7 @@ class DirectionBanner extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
                   child: Row(
                     children: [
-                      SizedBox(width: 58, child: Center(child: icon)),
+                      SizedBox(width: 66, child: Center(child: icon)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -125,7 +130,7 @@ class DirectionBanner extends ConsumerWidget {
                 ),
                 if (soon)
                   Container(
-                    color: Colors.black.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.09),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     child: Row(
                       children: [

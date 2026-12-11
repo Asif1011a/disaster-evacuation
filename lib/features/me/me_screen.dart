@@ -51,38 +51,38 @@ class MeScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 18),
-          const MedicalCard(),
-          const SizedBox(height: 14),
+          HeroCard(
+            child: Row(
+              children: [
+                ReadyRing(ready, size: 68, onNavy: true),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(ready.done == ready.total ? "You're ready" : 'Get ready'),
+                        style: context.text.headlineSmall?.copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        tr(
+                          ready.done == ready.total
+                              ? 'Practise the way to safety once a year.'
+                              : 'A few minutes now can save your family later.',
+                        ),
+                        style: context.text.bodyMedium?.copyWith(color: HeroCard.quiet),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           AppCard(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    ReadyRing(ready, size: 64),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tr(ready.done == ready.total ? "You're ready" : 'Get ready'),
-                            style: context.text.titleLarge,
-                          ),
-                          Text(
-                            tr(
-                              ready.done == ready.total
-                                  ? 'Practise the way to safety once a year.'
-                                  : 'A few minutes now can save your family later.',
-                            ),
-                            style: context.text.bodyMedium?.copyWith(color: context.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
                 for (final (done, title, onTap) in steps)
                   InkWell(
                     onTap: onTap,
@@ -111,6 +111,8 @@ class MeScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          const MedicalCard(),
           SectionTitle('Family', action: 'Add', onAction: () => addContact(context, ref)),
           RowGroup(
             children: [

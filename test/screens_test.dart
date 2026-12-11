@@ -16,6 +16,8 @@ import 'package:disaster_evacuation_app/features/guides/guides_data.dart';
 import 'package:disaster_evacuation_app/features/guides/guides_screen.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
 import 'package:disaster_evacuation_app/features/home/welcome_screen.dart';
+import 'package:disaster_evacuation_app/features/home/home_answer.dart';
+import 'package:disaster_evacuation_app/features/journey/evac_plan.dart';
 import 'package:disaster_evacuation_app/features/journey/journey.dart';
 import 'package:disaster_evacuation_app/features/journey/journey_panels.dart';
 import 'package:disaster_evacuation_app/features/map/map_files.dart';
@@ -202,6 +204,13 @@ void main() {
           weatherProvider.overrideWith((ref) => _weather()),
           quakesProvider.overrideWith((ref) => const []),
           nearestHelpProvider.overrideWith((ref) => near.take(3).toList()),
+          evacPlanProvider.overrideWith(
+            (ref, request) => EvacPlan(
+              situation: Situation(here: _here, hazard: request.hazard),
+              options: near,
+              byRoad: true,
+            ),
+          ),
           mapFilesProvider.overrideWith((ref) => Completer<MapFiles>().future),
         ],
         retry: (_, _) => null,
@@ -274,8 +283,31 @@ void main() {
 
   testWidgets('a warning here shows on the home screen and the Alerts tab', (tester) async {
     await show(tester, null);
-    expect(find.text('1 warning here'), findsOneWidget);
     expect(find.text('Very Heavy Rain'), findsOneWidget);
+    expect(find.textContaining('Take action'), findsOneWidget);
+    expect(find.text('No warnings here'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the home screen answers for the danger in the warning, then for the one tapped', (tester) async {
+    await show(tester, null);
+    expect(find.text('Flood · Nearest safe place'), findsOneWidget);
+    expect(find.text('12 min'), findsWidgets);
+    expect(find.text('Not confirmed open'), findsOneWidget);
+    await tester.ensureVisible(find.text('Cyclone', skipOffstage: false));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Cyclone'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Cyclone · Nearest safe place', skipOffstage: false), findsOneWidget);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(AnswerCard, skipOffstage: false)));
+    await tester.ensureVisible(find.text('Go', skipOffstage: false));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Go'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(container.read(choiceProvider)?.hazard, Hazard.cyclone);
+    expect(find.textContaining('Leave the coast'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

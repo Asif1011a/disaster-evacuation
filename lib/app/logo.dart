@@ -21,7 +21,7 @@ class _Mark extends CustomPainter {
     canvas.scale(size.width / 100);
     canvas.drawRRect(
       RRect.fromLTRBR(0, 0, 100, 100, const Radius.circular(26)),
-      Paint()..color = const Color(0xFF2563EB),
+      Paint()..color = const Color(0xFF1F5EFF),
     );
     final pin = Path()
       ..moveTo(50, 84)

@@ -15,12 +15,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Travel time, the fact people look for first.
 class TravelTime extends StatelessWidget {
-  const TravelTime(this.option, {super.key});
+  const TravelTime(this.option, {super.key, this.colour});
   final Option option;
+  final Color? colour;
 
   @override
-  Widget build(BuildContext context) =>
-      Text('${option.byRoad ? '' : '~'}${durationText(option.seconds)}', style: context.text.titleLarge);
+  Widget build(BuildContext context) => Text(
+    '${option.byRoad ? '' : '~'}${durationText(option.seconds)}',
+    style: context.text.titleLarge?.copyWith(color: colour),
+  );
 }
 
 Future<void> showPlace(BuildContext context, Place place, {Hazard? hazard}) =>
@@ -104,7 +107,9 @@ class _PlaceDetails extends ConsumerWidget {
           _Fact(
             Icons.terrain_rounded,
             tr('Ground about {0} m above the sea', [place.height]) +
-                (place.seaKm < 100 ? ', ${tr('{0} km from the coast', [place.seaKm < 1 ? '<1' : place.seaKm.round()])}' : ''),
+                (place.seaKm < 100
+                    ? ', ${tr('{0} km from the coast', [place.seaKm < 1 ? '<1' : place.seaKm.round()])}'
+                    : ''),
           ),
         const SizedBox(height: 8),
         Text(

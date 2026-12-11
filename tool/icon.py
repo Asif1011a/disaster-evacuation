@@ -6,7 +6,7 @@ import math
 
 from PIL import Image, ImageDraw
 
-BLUE, WHITE, GREEN = (37, 99, 235, 255), (255, 255, 255, 255), (18, 161, 80, 255)
+BLUE, WHITE, GREEN = (31, 94, 255, 255), (255, 255, 255, 255), (18, 161, 80, 255)
 BIG = 1024
 
 

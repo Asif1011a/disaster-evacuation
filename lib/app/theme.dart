@@ -12,6 +12,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.muted,
     required this.line,
     required this.brand,
+    required this.hero,
     required this.shadow,
   });
 
@@ -22,25 +23,30 @@ class Palette extends ThemeExtension<Palette> {
   final Color ink, muted, line;
   final Color brand, shadow;
 
+  /// Deep navy, for the one card on a screen that gives the answer.
+  final Color hero;
+
   static const light = Palette(
-    ground: Color(0xFFF5F7FA),
+    ground: Color(0xFFEFF3F9),
     surface: Color(0xFFFFFFFF),
-    sunk: Color(0xFFF0F3F7),
-    ink: Color(0xFF111827),
-    muted: Color(0xFF586173),
-    line: Color(0xFFE6E9EE),
-    brand: Color(0xFF2563EB),
-    shadow: Color(0x14101828),
+    sunk: Color(0xFFF1F4F9),
+    ink: Color(0xFF0F1B33),
+    muted: Color(0xFF55617A),
+    line: Color(0xFFE2E8F1),
+    brand: Color(0xFF1F5EFF),
+    hero: Color(0xFF0F1B33),
+    shadow: Color(0x1A0F1B33),
   );
 
   static const dark = Palette(
-    ground: Color(0xFF0D1117),
-    surface: Color(0xFF171D27),
-    sunk: Color(0xFF212936),
+    ground: Color(0xFF0A1020),
+    surface: Color(0xFF121A2C),
+    sunk: Color(0xFF1C263B),
     ink: Color(0xFFF1F4F9),
-    muted: Color(0xFFA5AFBF),
-    line: Color(0xFF2A3341),
-    brand: Color(0xFF3472F0),
+    muted: Color(0xFFA6B2CA),
+    line: Color(0xFF27324A),
+    brand: Color(0xFF3B74FF),
+    hero: Color(0xFF1D2E57),
     shadow: Color(0x66000000),
   );
 
@@ -53,7 +59,7 @@ class Palette extends ThemeExtension<Palette> {
 
 /// Colours that carry meaning: green is safe, amber to red is danger, blue is the app itself.
 enum Tone {
-  blue(Color(0xFFE8EEFD), Color(0xFF1D4ED8), Color(0xFF93B6FF)),
+  blue(Color(0xFFE6EEFF), Color(0xFF1546C8), Color(0xFF93B6FF)),
   green(Color(0xFFE2F5E9), Color(0xFF0B7438), Color(0xFF62DB94)),
   amber(Color(0xFFFEF3DC), Color(0xFF8A5300), Color(0xFFF7C657)),
   orange(Color(0xFFFFEBDD), Color(0xFFB0430A), Color(0xFFFFA66E)),
