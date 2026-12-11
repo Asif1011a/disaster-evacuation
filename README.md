@@ -17,7 +17,7 @@ the app.
 |---|---|
 | **Answers first** | The home screen names the nearest safe place, how long it takes to walk there, and draws the way. Tap another danger and the answer changes. |
 | **Directions offline** | Walking and driving routes with spoken turns, for all of Tamil Nadu, Puducherry and Karaikal, worked out on the phone. |
-| **Goes around danger** | Mark a blocked road or a flooded street and routes avoid it. |
+| **Goes around danger** | Mark a blocked road or a flooded street and routes avoid it. If that makes the way much longer, the app offers a closer safe place. |
 | **Official warnings** | Government warnings from SACHET for where you are and for saved places such as home or school, plus weather, air quality and recent earthquakes. |
 | **SOS with no network** | Sends your position, what you need and how many people are with you to nearby phones over Bluetooth. Those phones pass it on. There is also a siren and a flashing torch. |
 | **Family** | Prepares an "I'm safe" text or WhatsApp message with your location. You press send. |
@@ -27,10 +27,11 @@ the app.
 
 ## No internet, and a drill you can try
 
-![Four screens: nearest open ground after an earthquake in airplane mode, a practice cyclone warning, a flood drill with a route that keeps out of two danger circles, and the home screen in Tamil](docs/offline-and-drill.jpg)
+![Four screens: nearest open ground after an earthquake in airplane mode, a practice cyclone warning, directions during the drill offering a closer safe place after a road was blocked, and the home screen in Tamil](docs/offline-and-drill.jpg)
 
-From left: the nearest open ground after an earthquake, in airplane mode. A practice cyclone. A flood drill after
-marking a road as blocked, with the route keeping out of the red circles. The home screen in Tamil.
+From left: the nearest open ground after an earthquake, in airplane mode. A practice cyclone. The same drill
+after marking a road as blocked: the way is now 30 minutes, so the app offers a place 6 minutes away. The home screen
+in Tamil.
 
 To try a drill, open **Me → Practice drill** and choose a danger. The app puts a pretend warning and three pretend
 danger areas around you. A purple bar says PRACTICE the whole time, and nothing is saved or sent.
@@ -90,6 +91,8 @@ search (Dijkstra's algorithm) that spreads out from your position until every sh
 - Routes do not cross a marked danger area. If you are already inside one, the search lets you out of it.
 - In a flood, underpasses, tunnels and fords are closed, and lower roads and bridges cost more.
 - If every way crosses a danger area, the app says so and does not show a risky route.
+- When a new danger makes the way much longer, the app compares all the places again. It offers the best one if that
+  saves at least 5 minutes and a third of the time. You decide whether to change.
 
 On a PC, loading the roads took 63 to 435 ms, comparing up to 24 places 68 to 288 ms, and one route 3 to 51 ms. It
 has not been timed on a phone yet.
@@ -114,8 +117,6 @@ up to three times.
   and public halls, which are the kinds of building often used as relief camps.
 - **Large warnings are advice only.** Routes go around marked dangers and official areas smaller than 12 km². Most
   warnings cover a whole district, and there is no way around those.
-- **After "Road blocked", directions keep going to the same place,** even if another safe place is now closer. Press
-  **End** to see the new list.
 - **Notifications can be late or missing.** Android checks every 15 minutes at best.
 - **Bluetooth is short range.** [One study](https://doi.org/10.1109/ACCESS.2022.3204272) detected devices reliably up
   to 15 m away. It only reaches phones running SafeEvac, and nothing proves who sent a message.
@@ -126,7 +127,7 @@ up to three times.
 
 ### What has been tested
 
-`flutter analyze` finds no problems and all 81 automated tests pass. The app has been used on an Android emulator
+`flutter analyze` finds no problems and all 94 automated tests pass. The app has been used on an Android emulator
 online and in airplane mode. **Still to be proven on real phones:** SOS between two phones, spoken directions, the
 torch, a real warning notification and how fast routes are.
 

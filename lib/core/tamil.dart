@@ -267,6 +267,9 @@ const tamilWords = <String, String>{
   'Switch to walking': 'நடைக்கு மாறு',
   'Marked as blocked on this phone. Finding a way around it.':
       'அடைப்பு எனக் குறிக்கப்பட்டது. வேறு வழியைத் தேடுகிறது.',
+  'Closer safe place': 'இன்னும் அருகில் பாதுகாப்பான இடம்',
+  'Go there': 'அங்கே செல்',
+  '{0} is closer now, about {1}.': '{0} இப்போது அருகில் உள்ளது, சுமார் {1}.',
   'Finding a way around the danger': 'ஆபத்தைத் தவிர்த்து வேறு வழியைத் தேடுகிறது',
   'Finding a new way': 'புதிய வழியைத் தேடுகிறது',
   '{0} to go, about {1}. {2}.': 'இன்னும் {0}, சுமார் {1}. {2}.',

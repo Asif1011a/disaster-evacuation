@@ -8,6 +8,7 @@ import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/family/check_in.dart';
 import 'package:disaster_evacuation_app/features/journey/journey.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
+import 'package:disaster_evacuation_app/features/places/place_rules.dart';
 import 'package:disaster_evacuation_app/features/places/reports.dart';
 import 'package:disaster_evacuation_app/features/routing/route_models.dart';
 import 'package:disaster_evacuation_app/features/settings/settings.dart';
@@ -198,6 +199,7 @@ class _Going extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(_clockProvider);
     final p = journey.progress, going = journey.status == JourneyStatus.going;
+    final closer = journey.status == JourneyStatus.finding ? null : journey.closer;
     final voice = ref.watch(settingsProvider.select((s) => s.voice)), walking = journey.mode == TravelMode.walk;
     final chosen = ref.watch(locationProvider.select((l) => l.chosen));
     final arrive = p == null ? null : DateTime.now().add(Duration(seconds: p.secondsLeft.round()));
@@ -213,6 +215,10 @@ class _Going extends ConsumerWidget {
               style: context.text.bodySmall?.copyWith(color: Tone.amber.strong(context)),
             ),
           ),
+        if (closer != null) ...[
+          _Closer(closer, canStay: going),
+          const SizedBox(height: 14),
+        ],
         Row(
           children: [
             Expanded(
@@ -252,28 +258,31 @@ class _Going extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            if (going) ...[
+        // One decision at a time: the offer has its own buttons.
+        if (!going || closer == null) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (going) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _blocked(context, ref),
+                    icon: Icon(Icons.remove_road_rounded, color: Tone.red.strong(context)),
+                    label: Text(tr('Road blocked')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _blocked(context, ref),
-                  icon: Icon(Icons.remove_road_rounded, color: Tone.red.strong(context)),
-                  label: Text(tr('Road blocked')),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: going ? Solid.sos : null),
+                  onPressed: () => confirmEnd(context, ref),
+                  child: Text(tr(journey.status == JourneyStatus.noSafeWay ? 'Choose another' : 'End')),
                 ),
               ),
-              const SizedBox(width: 10),
             ],
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: going ? Solid.sos : null),
-                onPressed: () => confirmEnd(context, ref),
-                child: Text(tr(journey.status == JourneyStatus.noSafeWay ? 'Choose another' : 'End')),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -301,6 +310,77 @@ class _Going extends ConsumerWidget {
     }
     markDanger(ref, spot, 35, 'Road blocked');
     snack(context, 'Marked as blocked on this phone. Finding a way around it.');
+  }
+}
+
+/// Offers another safe place after a danger made the way much longer. The user decides.
+class _Closer extends ConsumerWidget {
+  const _Closer(this.closer, {required this.canStay});
+  final Option closer;
+
+  /// False when no safe way to the chosen place is left.
+  final bool canStay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const button = Size(0, 48);
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: Tone.green.soft(context), borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconTile(closer.place.kind.icon, solid: Solid.safe),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (text, style) in [
+                          (tr('Closer safe place'), context.text.bodySmall?.copyWith(color: Tone.green.strong(context))),
+                          (closer.place.title, context.text.titleMedium),
+                          ('${durationText(closer.seconds)} · ${distanceText(closer.metres)}', context.text.bodyMedium),
+                        ])
+                          Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  if (canStay) ...[
+                    Expanded(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: button,
+                          foregroundColor: Tone.green.strong(context),
+                        ),
+                        onPressed: ref.read(journeyProvider.notifier).keepGoing,
+                        child: Text(tr('Keep going')),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Solid.safe, minimumSize: button),
+                      onPressed: ref.read(journeyProvider.notifier).goCloser,
+                      child: Text(tr('Go there')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

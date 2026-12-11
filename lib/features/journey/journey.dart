@@ -6,8 +6,10 @@ import 'package:disaster_evacuation_app/core/geo.dart';
 import 'package:disaster_evacuation_app/core/voice.dart';
 import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
+import 'package:disaster_evacuation_app/features/journey/evac_plan.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/places/place.dart';
+import 'package:disaster_evacuation_app/features/places/place_rules.dart';
 import 'package:disaster_evacuation_app/features/places/reports.dart';
 import 'package:disaster_evacuation_app/features/routing/route_models.dart';
 import 'package:disaster_evacuation_app/features/routing/route_progress.dart';
@@ -36,6 +38,7 @@ class Journey {
     this.plan,
     this.progress,
     this.rerouted = false,
+    this.closer,
   });
 
   final Place place;
@@ -48,16 +51,20 @@ class Journey {
   /// True after the route was changed on the way.
   final bool rerouted;
 
-  Journey copyWith({TravelMode? mode, JourneyStatus? status, RoutePlan? plan, Progress? progress, bool? rerouted}) =>
+  /// A safe place that is now much quicker to reach than [place], because the way there got longer.
+  final Option? closer;
+
+  Journey copyWith({TravelMode? mode, JourneyStatus? status, Progress? progress, Option? Function()? closer}) =>
       Journey(
-        place: place,
-        hazard: hazard,
-        mode: mode ?? this.mode,
-        status: status ?? this.status,
-        plan: plan ?? this.plan,
-        progress: progress ?? this.progress,
-        rerouted: rerouted ?? this.rerouted,
-      );
+    place: place,
+    hazard: hazard,
+    mode: mode ?? this.mode,
+    status: status ?? this.status,
+    plan: plan,
+    progress: progress ?? this.progress,
+    rerouted: rerouted,
+    closer: closer == null ? this.closer : closer(),
+  );
 }
 
 final voiceProvider = Provider((ref) => Voice());
@@ -75,7 +82,7 @@ class JourneyNotifier extends Notifier<Journey?> {
     ref.listen(locationProvider, (_, next) => _moved(next));
     ref.listen(dangerProvider, (before, next) {
       if (state != null && state!.status != JourneyStatus.arrived && before?.length != next.length) {
-        unawaited(_find(announce: 'Finding a way around the danger'));
+        unawaited(_find(announce: 'Finding a way around the danger', compare: true));
       }
     });
     return null;
@@ -94,6 +101,16 @@ class JourneyNotifier extends Notifier<Journey?> {
     await _find();
   }
 
+  /// Changes to the closer place that was offered.
+  Future<void> goCloser() async {
+    if (state case Journey(:final closer?, :final hazard, :final mode)) {
+      await start(closer.place, hazard: hazard, mode: mode);
+    }
+  }
+
+  /// Turns the offer down.
+  void keepGoing() => state = state?.copyWith(closer: () => null);
+
   void stop() {
     _request++;
     _follower = null;
@@ -109,7 +126,8 @@ class JourneyNotifier extends Notifier<Journey?> {
     _say(tr('In {0}, {1}', [distanceText(p.toNext), p.next.instruction]), force: true);
   }
 
-  Future<void> _find({String? announce}) async {
+  /// Finds the way. With [compare], it also checks whether another safe place is now much closer.
+  Future<void> _find({String? announce, bool compare = false}) async {
     final journey = state, here = ref.read(locationProvider).point;
     if (journey == null || here == null) return;
     final request = ++_request;
@@ -124,32 +142,49 @@ class JourneyNotifier extends Notifier<Journey?> {
     final plan = await roads.route(here, journey.place.point, options);
     final covered = plan != null || await roads.covers(here);
     if (request != _request || state == null) return;
-    final first = journey.plan == null;
-    if (plan == null) {
-      _follower = null;
-      state = Journey(
-        place: journey.place,
-        hazard: journey.hazard,
-        mode: journey.mode,
-        status: covered ? JourneyStatus.noSafeWay : JourneyStatus.directionOnly,
-      );
-      if (covered) _say(tr('There is no safe way to this place. Choose another one.'));
-      return;
-    }
-    final follower = _follower = RouteFollower(plan);
-    state = journey.copyWith(
-      status: JourneyStatus.going,
+    _follower = plan == null ? null : RouteFollower(plan);
+    state = Journey(
+      place: journey.place,
+      hazard: journey.hazard,
+      mode: journey.mode,
+      status: plan != null
+          ? JourneyStatus.going
+          : covered
+          ? JourneyStatus.noSafeWay
+          : JourneyStatus.directionOnly,
       plan: plan,
-      progress: follower.update(here),
-      rerouted: !first,
+      progress: _follower?.update(here),
+      rerouted: plan != null && journey.plan != null,
     );
+    if (!covered) return;
+    Option? closer;
+    if (journey.hazard case final hazard? when compare || plan == null || journey.closer != null) {
+      closer = await _closer(journey.place, (hazard: hazard, mode: journey.mode), plan?.seconds);
+      if (request != _request || state == null || state!.status == JourneyStatus.arrived) return;
+      state = state!.copyWith(closer: () => closer);
+    }
     _say(
-      tr('{0} to go, about {1}. {2}.', [
-        distanceText(plan.metres),
-        durationText(plan.seconds),
-        plan.steps.first.instruction,
-      ]),
+      [
+        plan == null
+            ? tr('There is no safe way to this place. Choose another one.')
+            : tr('{0} to go, about {1}. {2}.', [
+                distanceText(plan.metres),
+                durationText(plan.seconds),
+                plan.steps.first.instruction,
+              ]),
+        if (closer != null) tr('{0} is closer now, about {1}.', [closer.place.title, durationText(closer.seconds)]),
+      ].join(' '),
     );
+  }
+
+  Future<Option?> _closer(Place going, PlanRequest request, double? seconds) async {
+    final places = ref.listen(evacPlanProvider(request).future, (_, _) {});
+    try {
+      final plan = await places.read();
+      return plan == null ? null : closerPlace(plan, going, seconds);
+    } finally {
+      places.close();
+    }
   }
 
   void _moved(Whereabouts w) {

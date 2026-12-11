@@ -52,6 +52,20 @@ final _hospital = Place(
   seaKm: 1.4,
 );
 
+final _closer = Option(
+  place: Place(
+    kind: PlaceKind.school,
+    name: 'Corporation Girls Higher Secondary School, Dr. Radhakrishnan Salai',
+    point: _here.move(400, 200),
+    district: 'Chennai',
+    height: 9,
+    seaKm: 1.6,
+  ),
+  metres: 440,
+  seconds: 360,
+  byRoad: true,
+);
+
 final _alert = Alert(
   id: 'a',
   type: 'Very Heavy Rain',
@@ -94,7 +108,7 @@ class _Alerts extends AlertsNotifier {
   Future<void> refresh() async {}
 }
 
-Journey _journey(JourneyStatus status) {
+Journey _journey(JourneyStatus status, {Option? closer}) {
   final plan = RoutePlan(
     points: [_here, _here.move(300, 0), _hospital.point],
     metres: 900,
@@ -117,6 +131,7 @@ Journey _journey(JourneyStatus status) {
     hazard: Hazard.medical,
     mode: TravelMode.walk,
     status: status,
+    closer: closer,
     plan: status == JourneyStatus.going ? plan : null,
     progress: status == JourneyStatus.going ? RouteFollower(plan).update(_here) : null,
   );
@@ -250,6 +265,11 @@ void main() {
       'directions, ${s.name}': () => Scaffold(
         body: Column(children: [DirectionBanner(_journey(s)), const Spacer(), JourneyControls(_journey(s))]),
       ),
+    for (final s in [JourneyStatus.going, JourneyStatus.noSafeWay])
+      'directions, ${s.name}, with a closer place': () {
+        final journey = _journey(s, closer: _closer);
+        return Scaffold(body: Column(children: [DirectionBanner(journey), const Spacer(), JourneyControls(journey)]));
+      },
   };
 
   for (final MapEntry(key: name, value: screen) in screens.entries) {
@@ -273,6 +293,22 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
   }
+
+  testWidgets('a closer safe place is named, with the time to it and a way to change', (tester) async {
+    await show(tester, Scaffold(body: JourneyControls(_journey(JourneyStatus.going))));
+    expect(find.text('Go there'), findsNothing);
+    await show(tester, Scaffold(body: JourneyControls(_journey(JourneyStatus.going, closer: _closer))));
+    expect(find.text('Closer safe place'), findsOneWidget);
+    expect(find.text(_closer.place.title), findsOneWidget);
+    expect(find.textContaining('6 min'), findsOneWidget);
+    expect(find.text('Go there'), findsOneWidget);
+    expect(find.text('Keep going'), findsOneWidget);
+    expect(find.text('Road blocked'), findsNothing, reason: 'one decision at a time');
+    // There is no way left to keep going on.
+    await show(tester, Scaffold(body: JourneyControls(_journey(JourneyStatus.noSafeWay, closer: _closer))));
+    expect(find.text('Go there'), findsOneWidget);
+    expect(find.text('Keep going'), findsNothing);
+  });
 
   testWidgets('the direction text is white on its coloured card', (tester) async {
     await show(tester, Scaffold(body: DirectionBanner(_journey(JourneyStatus.going))));

@@ -127,6 +127,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           break;
       }
     });
+    ref.listen(journeyProvider.select((j) => j?.closer), (_, _) {
+      // The offer changes the height of the panel, and that stops a map movement under way. So aim again.
+      final journey = ref.read(journeyProvider);
+      journey?.status == JourneyStatus.noSafeWay ? _showRoute(null, journey!.place.point) : _follow();
+    });
     ref.listen(choiceProvider.select((c) => c == null), (_, closed) {
       if (closed && ref.read(journeyProvider) == null) _map.currentState?.level();
     });
@@ -157,7 +162,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: LayoutBuilder(
         builder: (context, box) {
           final double sheet = going
-              ? 190 * min(scale, 1.4)
+              ? switch (journey) {
+                      Journey(closer: null) => 190,
+                      Journey(status: JourneyStatus.noSafeWay) => 350,
+                      _ => 270,
+                    } *
+                    min(scale, 1.4)
               : choosing
               ? box.maxHeight * 0.5
               : min(388 * min(scale, 1.4), box.maxHeight * 0.56);

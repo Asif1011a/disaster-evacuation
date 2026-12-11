@@ -3,6 +3,7 @@ import 'package:disaster_evacuation_app/core/geo.dart';
 import 'package:disaster_evacuation_app/features/alerts/alerts_state.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
+import 'package:disaster_evacuation_app/features/places/place.dart';
 import 'package:disaster_evacuation_app/features/places/place_rules.dart';
 import 'package:disaster_evacuation_app/features/places/places_data.dart';
 import 'package:disaster_evacuation_app/features/places/reports.dart';
@@ -19,6 +20,16 @@ class EvacPlan {
 
   /// False when there are no offline roads here, so times are straight-line guesses.
   final bool byRoad;
+}
+
+/// The best safe place when it is worth changing to on the way, or null when it is better to carry on.
+/// [seconds] is the time left to [going], or null when no safe way there is left.
+Option? closerPlace(EvacPlan plan, Place going, double? seconds) {
+  final best = plan.options.firstOrNull;
+  if (best == null || !plan.byRoad || best.place.id == going.id) return null;
+  // Changing your mind on the way costs time too, so a small saving is not worth it.
+  final worthIt = seconds == null || (seconds - best.seconds >= 300 && best.seconds < seconds * 2 / 3);
+  return worthIt ? best : null;
 }
 
 typedef PlanRequest = ({Hazard hazard, TravelMode mode});

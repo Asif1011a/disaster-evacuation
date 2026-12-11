@@ -33,17 +33,19 @@ so practise once in the room where you will present.
 | 2:15 | Point at the advice, then scroll the list. | "First the advice, then places in order of real walking time. It says 'not confirmed open', because the app cannot know that." |
 | 2:30 | Tap **Start**. | "Now it guides me, with spoken turns." |
 | 2:45 | Tap **Road blocked**. Wait for the new route. | "Say this road is under water. I mark it, and the phone works out another way, still with no internet." |
-| 3:10 | Tap **End**, then **End** again. | "It also compares every place again with that road closed." |
-| 3:25 | Tap **End drill**. Open the **SOS** tab. Do not hold the button. | "If I am trapped, holding this for two seconds starts a siren and sends my position over Bluetooth to nearby phones. They pass it on." |
+| 3:10 | If a green card offers a **Closer safe place**, tap **Go there**. | "That made the way much longer, so the phone compared every place again and found a closer one. I decide whether to change." |
+| 3:25 | Tap **End** and confirm, then **End drill**. Open the **SOS** tab. Do not hold the button. | "If I am trapped, holding this for two seconds starts a siren and sends my position over Bluetooth to nearby phones. They pass it on." |
 | 3:50 | Open **Learn**, then **Not breathing (CPR)**. Go back. | "First aid is saved on the phone too." |
 | 4:10 | **Me**, scroll down, **Language**, **தமிழ்**. Open **Map**. | "The main screens and the spoken directions also work in Tamil." |
 | 4:30 | Put the phone down. | "It can't know whether a building is open or how deep the water is, and it says so. My next step is adding the official shelter lists from the district plans." |
 
 ### What you may see
 
-- **The new time after Road blocked is much longer.** The app keeps going to the same place. In one rehearsal it went
-  from 6 to 30 minutes. Say "that is now a bad choice, so I end it and look again", then tap **End**. The list then
-  puts a closer place first.
+- **No green card after Road blocked.** It only appears when another place saves at least 5 minutes and a third of the
+  time. If the detour is short, say "it found a short way around" and tap **End**. In the rehearsal the way went from
+  6 to 30 minutes, and the card offered a place 6 minutes away.
+- **"No safe way".** Every road out is blocked, which can happen if you tap **Road blocked** twice on a bridge. Tap
+  **Choose another**.
 - **"Turn around when it is safe" as the first step.** The shortest way starts behind you. It is not a mistake.
 - **The map goes black for a moment** when the drill starts or ends. It comes back in under a second.
 - **"Location not clear".** The phone is only guessing where it is. Move to a window, or tap the place name at the top
@@ -61,6 +63,10 @@ this, but I have not proved it on two real phones yet."
 5. Switch both off afterwards.
 
 ## Questions you may get
+
+**Why doesn't it change the place by itself?**
+A sudden change could confuse people, or split a family that agreed where to meet. So it offers, and the person
+decides.
 
 **Google Maps has offline maps. Why not use that?**
 [Google says](https://support.google.com/maps/answer/6291838) walking directions are not available offline, and you
@@ -103,7 +109,7 @@ No account and no SafeEvac server. Contacts and medical details stay on the phon
 rounded before it is sent: to about 1 km for weather and about 11 km for earthquakes.
 
 **How did you test it?**
-81 automated tests, including ones that check routes stay out of danger areas and that beachside places are never
+94 automated tests, including ones that check routes stay out of danger areas and that beachside places are never
 offered in a cyclone. I also tested it on an emulator in airplane mode. *(Add your own phone results here.)*
 
 ## Read these before you present

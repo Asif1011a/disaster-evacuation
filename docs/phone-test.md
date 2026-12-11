@@ -25,7 +25,8 @@ Switch on airplane mode, then switch Location back on if it went off.
 - [ ] Tapping **Cyclone** or **Earthquake** changes the answer, and **Go** shows the advice and more places
 - [ ] Walk a short way with **Start**. The arrow follows you and the turns are right
 - [ ] Directions are spoken aloud, in English and in Tamil. Tamil needs the Tamil voice from the phone's text-to-speech settings
-- [ ] **Road blocked** finds another way
+- [ ] **Road blocked** finds another way. If that way is much longer, a green card offers a **Closer safe place**, and
+      **Go there** leads to it
 
 ## 3. SOS between two phones
 
