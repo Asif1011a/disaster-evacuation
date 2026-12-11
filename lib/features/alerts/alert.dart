@@ -43,7 +43,8 @@ class Alert {
       id: '${json['identifier']}',
       type: '${json['disaster_type'] ?? 'Warning'}',
       level: AlertLevel.fromColour('${json['severity_color']}'),
-      area: '${json['area_description'] ?? ''}',
+      // Lists often come without a space after each comma, and then cannot wrap.
+      area: '${json['area_description'] ?? ''}'.replaceAll(RegExp(r',(?=\S)'), ', '),
       message: '${json['warning_message'] ?? ''}',
       source: '${json['alert_source'] ?? 'NDMA'}',
       starts: starts,

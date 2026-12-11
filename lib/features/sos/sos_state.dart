@@ -217,7 +217,7 @@ String helpText(String name, SosNeed need, Whereabouts where) {
       '${tr('My location:')} https://maps.google.com/?q=${point.lat.toStringAsFixed(5)},${point.lon.toStringAsFixed(5)} '
           '(${_age(where.time)})'
     else if (where.district case final district?)
-      tr('I am in {0}.', [district]),
+      tr('I am in {0}.', [tr(district)]),
   ].join(' ');
 }
 

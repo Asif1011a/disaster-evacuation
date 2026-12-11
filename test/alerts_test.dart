@@ -86,7 +86,8 @@ void main() {
   });
 
   test('puts the most serious warning first', () async {
-    final s = await service([_entry('y', colour: 'yellow'), _entry('r', colour: 'red'), _entry('o')]).refresh([_chennai]);
+    final s = await service([_entry('y', colour: 'yellow'), _entry('r', colour: 'red'), _entry('o')])
+        .refresh([_chennai]);
     expect(s.at(_chennai, DateTime.now()).map((a) => a.level), [AlertLevel.red, AlertLevel.orange, AlertLevel.yellow]);
   });
 

@@ -207,7 +207,7 @@ const firstAidGuides = [
     title: 'Not breathing (CPR)',
     icon: Icons.favorite_rounded,
     call: '108',
-    source: 'St John Ambulance and British Red Cross',
+    source: 'St John Ambulance, British Red Cross and American Heart Association (2025)',
     sections: [
       ('Do this', [
         'Shout and tap their shoulders. If there is no response and no normal breathing, call 108 on speaker. '
@@ -218,8 +218,9 @@ const firstAidGuides = [
         'Swap with someone every 1 to 2 minutes. Do not stop until help takes over or they breathe.',
       ]),
       ('Children', [
-        'Over 1 year: use one hand.',
-        'Under 1 year: use two fingers in the centre of the chest.',
+        'Over 1 year: use one hand. Push down about 5 cm.',
+        'Under 1 year: put your hands around the chest and push with both thumbs, side by side in the centre. If '
+            'your hands do not reach, use the heel of one hand. Push down about 4 cm.',
       ]),
     ],
   ),
@@ -312,7 +313,7 @@ const firstAidGuides = [
     title: 'Choking',
     icon: Icons.sick_rounded,
     call: '108',
-    source: 'British Red Cross',
+    source: 'British Red Cross and American Heart Association (2025)',
     sections: [
       ('Do this', [
         'If they can cough, let them cough.',
@@ -322,7 +323,7 @@ const firstAidGuides = [
       ]),
       ('Babies under 1 year', [
         'Never squeeze a baby\'s belly. Lay them face down along your arm and give up to 5 back blows, then up to 5 '
-            'chest pushes with two fingers.',
+            'chest pushes with the heel of one hand.',
       ]),
     ],
   ),

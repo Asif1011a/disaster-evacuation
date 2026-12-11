@@ -60,13 +60,13 @@ class _SosScreenState extends ConsumerState<SosScreen> {
         children: [
           Text(tr('SOS'), style: context.text.displaySmall),
           const SizedBox(height: 22),
-          Center(child: HoldButton(on: on, onHeld: _everything, onStop: notifier.stopAll)),
+          Center(
+            child: HoldButton(on: on, onHeld: _everything, onStop: notifier.stopAll),
+          ),
           const SizedBox(height: 18),
           Text(
             tr(
-              on
-                  ? 'Your phone is calling for help. Tap the button to stop.'
-                  : 'Starts the siren, flashes the torch, sends SOS to phones nearby and prepares a text to your family.',
+              on ? 'Your phone is calling for help. Tap the button to stop.' : 'Starts the siren, flashes the torch, sends SOS to phones nearby and prepares a text to your family.',
             ),
             textAlign: TextAlign.center,
             style: context.text.bodyMedium?.copyWith(color: context.muted),
@@ -244,10 +244,7 @@ class _SosScreenState extends ConsumerState<SosScreen> {
               const Notice(icon: Icons.hearing_rounded, text: 'None heard yet. Keep this on and walk around slowly.')
             else ...[
               for (final h in sos.heard)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _Heard(h, where.exact ? where.point : null),
-                ),
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: _Heard(h, where.exact ? where.point : null)),
               Text(
                 tr('Nobody has checked who sent these. Be careful, and tell 112 what you see.'),
                 style: context.text.bodySmall?.copyWith(color: context.muted),
@@ -330,10 +327,22 @@ class _HoldButtonState extends State<HoldButton> with TickerProviderStateMixin {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  widget.on ? tr('Stop') : 'SOS',
-                  textScaler: TextScaler.noScaling,
-                  style: const TextStyle(color: Colors.white, fontSize: 44, height: 1.1, fontWeight: FontWeight.w800),
+                SizedBox(
+                  width: 124,
+                  height: 49,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.on ? tr('Stop') : 'SOS',
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 44,
+                        height: 1.1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -362,7 +371,11 @@ class _Rings extends CustomPainter {
     if (pulse case final p?) {
       for (final shift in const [0.0, 0.5]) {
         final t = (p + shift) % 1;
-        canvas.drawCircle(centre, full * (0.74 + 0.26 * t), Paint()..color = Solid.sos.withValues(alpha: 0.3 * (1 - t)));
+        canvas.drawCircle(
+          centre,
+          full * (0.74 + 0.26 * t),
+          Paint()..color = Solid.sos.withValues(alpha: 0.3 * (1 - t)),
+        );
       }
     } else {
       canvas

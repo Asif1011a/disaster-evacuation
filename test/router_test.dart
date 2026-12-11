@@ -50,15 +50,25 @@ Uint8List roadFile(List<GeoPoint> nodes, List<Road> roads, {List<int>? heights})
 
 /// A 5 x 5 street grid, 100 m apart. Junction (row, column) is number row * 5 + column.
 const _base = GeoPoint(11, 77);
-final _nodes = [for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++) _base.move(r * 100.0, 0).move(c * 100.0, 90)];
+final _nodes = [
+  for (var r = 0; r < 5; r++)
+    for (var c = 0; c < 5; c++) _base.move(r * 100.0, 0).move(c * 100.0, 90),
+];
 
 List<Road> _streets({Map<(int, int), int> flags = const {}}) => [
-      for (var r = 0; r < 5; r++)
-        for (var c = 0; c < 5; c++) ...[
-          if (c < 4) (from: r * 5 + c, to: r * 5 + c + 1, name: 'East Street $r', flags: flags[(r * 5 + c, r * 5 + c + 1)] ?? _open),
-          if (r < 4) (from: r * 5 + c, to: r * 5 + c + 5, name: 'North Street $c', flags: flags[(r * 5 + c, r * 5 + c + 5)] ?? _open),
-        ]
-    ];
+  for (var r = 0; r < 5; r++)
+    for (var c = 0; c < 5; c++) ...[
+      if (c < 4)
+        (from: r * 5 + c, to: r * 5 + c + 1, name: 'East Street $r', flags: flags[(r * 5 + c, r * 5 + c + 1)] ?? _open),
+      if (r < 4)
+        (
+          from: r * 5 + c,
+          to: r * 5 + c + 5,
+          name: 'North Street $c',
+          flags: flags[(r * 5 + c, r * 5 + c + 5)] ?? _open,
+        ),
+    ],
+];
 
 Router _router({Map<(int, int), int> flags = const {}, List<int>? heights}) =>
     Router(RoadGraph.parse(roadFile(_nodes, _streets(flags: flags), heights: heights)));
@@ -96,7 +106,8 @@ void main() {
   });
 
   test('gives turn instructions with road names', () {
-    final plan = _router(flags: {for (var i = 0; i < 4; i++) (i, i + 1): 0}).route(_nodes[0], _nodes[9], const RouteOptions())!;
+    final plan = _router(flags: {for (var i = 0; i < 4; i++) (i, i + 1): 0})
+        .route(_nodes[0], _nodes[9], const RouteOptions())!;
     expect(plan.steps.map((s) => s.turn), [Turn.start, Turn.right, Turn.arrive]);
     expect(plan.steps[1].instruction, 'Turn right onto East Street 1');
     expect(plan.steps[1].at, closeTo(100, 2));
@@ -112,7 +123,9 @@ void main() {
   test('says there is no safe way instead of crossing the danger', () {
     final plan = _router().route(_nodes[0], _nodes[12], RouteOptions(avoid: [_danger(_nodes[12], 30)]));
     expect(plan, isNull);
-    final ring = [for (final i in [7, 11, 13, 17]) _danger(_nodes[i], 40)];
+    final ring = [
+      for (final i in [7, 11, 13, 17]) _danger(_nodes[i], 40),
+    ];
     expect(_router().route(_nodes[0], _nodes[12], RouteOptions(avoid: ring)), isNull);
   });
 
@@ -122,15 +135,14 @@ void main() {
   });
 
   test('a danger further along the same road does not block the start', () {
-    final long = RoadGraph.parse(roadFile([
-      _base,
-      _base.move(2000, 90),
-      _base.move(500, 0),
-    ], const [
-      (from: 0, to: 1, name: 'Long Road', flags: _open),
-      (from: 0, to: 2, name: 'Hill Road', flags: _open),
-    ]));
-    final plan = Router(long).route(_base.move(100, 90), _base.move(400, 0), RouteOptions(avoid: [_danger(_base.move(1800, 90), 100)]));
+    final long = RoadGraph.parse(
+      roadFile(
+        [_base, _base.move(2000, 90), _base.move(500, 0)],
+        const [(from: 0, to: 1, name: 'Long Road', flags: _open), (from: 0, to: 2, name: 'Hill Road', flags: _open)],
+      ),
+    );
+    final plan = Router(long)
+        .route(_base.move(100, 90), _base.move(400, 0), RouteOptions(avoid: [_danger(_base.move(1800, 90), 100)]));
     expect(plan!.metres, closeTo(500, 5));
   });
 

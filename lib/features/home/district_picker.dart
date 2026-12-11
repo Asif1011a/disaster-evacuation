@@ -58,7 +58,7 @@ class _DistrictsState extends ConsumerState<_Districts> {
                     separatorBuilder: (_, _) => const Divider(),
                     itemBuilder: (context, i) => ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      title: Text(found[i].name),
+                      title: Text(tr(found[i].name)),
                       trailing: Text(found[i].tamilName.replaceAll(' மாவட்டம்', ''), style: context.text.bodySmall),
                       onTap: () => Navigator.pop(context, found[i]),
                     ),

@@ -56,23 +56,12 @@ class SavedPlaceRow extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 18),
-            for (final a in alerts)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AlertCard(a),
-              ),
+            for (final a in alerts) Padding(padding: const EdgeInsets.only(bottom: 10), child: AlertCard(a)),
             FilledButton.icon(
               onPressed: () => startJourney(
                 context,
                 ref,
-                Place(
-                  kind: PlaceKind.open,
-                  name: place.name,
-                  point: place.point,
-                  district: '',
-                  height: 0,
-                  seaKm: 999,
-                ),
+                Place(kind: PlaceKind.open, name: place.name, point: place.point, district: '', height: 0, seaKm: 999),
               ),
               icon: const Icon(Icons.navigation_rounded),
               label: Text(tr('Directions')),
@@ -137,11 +126,18 @@ class _PickPlaceState extends ConsumerState<_PickPlace> {
               IgnorePointer(
                 child: Transform.translate(
                   offset: const Offset(0, -26),
-                  child: Icon(
-                    Icons.location_on_rounded,
-                    size: 60,
-                    color: context.colours.brand,
-                    shadows: const [Shadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+                  child: Stack(
+                    alignment: const Alignment(0, -0.3),
+                    children: [
+                      // Fills the hole in the pin, so the map does not show through it.
+                      const CircleAvatar(radius: 10, backgroundColor: Colors.white),
+                      Icon(
+                        Icons.location_on_rounded,
+                        size: 60,
+                        color: context.colours.brand,
+                        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2))],
+                      ),
+                    ],
                   ),
                 ),
               ),

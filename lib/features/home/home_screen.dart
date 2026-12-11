@@ -215,11 +215,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   highest: box.maxHeight - top - 78 * min(scale, 1.4),
                 )
               else
-                HomeSheet(
-                  controller: _sheet,
-                  start: sheet,
-                  highest: box.maxHeight - top - 92 * min(scale, 1.4),
-                ),
+                HomeSheet(controller: _sheet, start: sheet, highest: box.maxHeight - top - 92 * min(scale, 1.4)),
             ],
           );
         },
@@ -268,7 +264,10 @@ class _TopCard extends ConsumerWidget {
                                     child: CircularProgressIndicator(strokeWidth: 2.6),
                                   ),
                                 )
-                              : IconTile(where.chosen ? Icons.location_city_rounded : Icons.location_on_rounded, size: 42),
+                              : IconTile(
+                                  where.chosen ? Icons.location_city_rounded : Icons.location_on_rounded,
+                                  size: 42,
+                                ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -276,7 +275,9 @@ class _TopCard extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  where.district ?? (where.point == null ? 'SafeEvac' : tr('Your location')),
+                                  where.district != null
+                                      ? tr(where.district!)
+                                      : (where.point == null ? 'SafeEvac' : tr('Your location')),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.text.titleLarge,

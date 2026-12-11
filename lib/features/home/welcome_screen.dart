@@ -44,7 +44,11 @@ class WelcomeScreen extends ConsumerWidget {
                     const SizedBox(height: 6),
                     Text(
                       tr('Find your way to safety in Tamil Nadu, even with no internet.'),
-                      style: context.text.titleMedium?.copyWith(color: context.muted, fontWeight: FontWeight.w400, fontSize: 18),
+                      style: context.text.titleMedium?.copyWith(
+                        color: context.muted,
+                        fontWeight: FontWeight.w400,
+                        fontSize: 18,
+                      ),
                     ),
                     const SizedBox(height: 34),
                     for (final (icon, tone, title, text) in const [
@@ -54,7 +58,12 @@ class WelcomeScreen extends ConsumerWidget {
                         'Routes that avoid danger',
                         'Walking and driving directions saved on this phone',
                       ),
-                      (Icons.campaign_rounded, Tone.amber, 'Official warnings', 'From the government, for your exact area'),
+                      (
+                        Icons.campaign_rounded,
+                        Tone.amber,
+                        'Official warnings',
+                        'From the government, for your exact area',
+                      ),
                       (Icons.sos_rounded, Tone.red, 'SOS without a network', 'Reaches nearby phones over Bluetooth'),
                     ])
                       Padding(

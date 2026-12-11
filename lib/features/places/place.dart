@@ -61,7 +61,10 @@ class Place {
 
   String get id => '${kind.index}:${point.lat.toStringAsFixed(5)}:${point.lon.toStringAsFixed(5)}';
 
-  String get title => name.isNotEmpty ? name : '${tr(kind.label)} ${tr('(no name on the map)')}';
+  String get title {
+    if (Language.current == Language.tamil && tamilName.isNotEmpty) return tamilName;
+    return name.isNotEmpty ? name : '${tr(kind.label)} ${tr('(no name on the map)')}';
+  }
 
   /// What we honestly know about this place.
   String get trust => switch (kind) {

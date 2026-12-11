@@ -23,7 +23,7 @@ Future<void> showLocationSheet(BuildContext context) => showSheet<void>(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(where.district ?? tr('Your location'), style: context.text.headlineSmall),
+          Text(tr(where.district ?? 'Your location'), style: context.text.headlineSmall),
           const SizedBox(height: 4),
           Text(tr(detail), style: context.text.bodyMedium?.copyWith(color: context.muted)),
           const SizedBox(height: 20),

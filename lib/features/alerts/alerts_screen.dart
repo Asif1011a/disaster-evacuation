@@ -128,7 +128,7 @@ class _AllClear extends StatelessWidget {
             children: [
               Text(
                 known
-                    ? (district == null ? tr('No warnings here') : tr('No warnings in {0}', [district!]))
+                    ? (district == null ? tr('No warnings here') : tr('No warnings in {0}', [tr(district!)]))
                     : tr('Warnings are not known yet'),
                 style: context.text.titleLarge,
               ),

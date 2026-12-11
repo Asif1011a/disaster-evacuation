@@ -54,7 +54,9 @@ class HomeSheet extends ConsumerWidget {
                 () => ref.read(tabProvider.notifier).open(AppTab.learn),
               ),
             ])
-              Expanded(child: QuickAction(icon: icon, label: label, tone: tone, onTap: onTap)),
+              Expanded(
+                child: QuickAction(icon: icon, label: label, tone: tone, onTap: onTap),
+              ),
           ],
         ),
         const _NearestHelp(),
@@ -181,7 +183,10 @@ Future<void> showHazards(BuildContext context) => showSheet<void>(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(tr(h.label), style: context.text.titleMedium),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(tr(h.label), style: context.text.titleMedium),
+                                  ),
                                   if (warned.contains(h))
                                     Text(
                                       tr('Warning here'),
@@ -267,7 +272,10 @@ class _Today extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${weather.temperature.round()}° ${tr(sky(weather.code).$2)}', style: context.text.titleLarge),
+                        Text(
+                          '${weather.temperature.round()}° ${tr(sky(weather.code).$2)}',
+                          style: context.text.titleLarge,
+                        ),
                         Text(
                           tr('Feels like {0}°', [weather.feels.round()]),
                           style: context.text.bodyMedium?.copyWith(color: context.muted),
@@ -316,11 +324,7 @@ class _MyPlaces extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(
-          'My places',
-          action: saved.isEmpty ? null : 'Add',
-          onAction: () => addSavedPlace(context, ref),
-        ),
+        SectionTitle('My places', action: saved.isEmpty ? null : 'Add', onAction: () => addSavedPlace(context, ref)),
         if (saved.isEmpty)
           ListRow(
             padding: EdgeInsets.zero,

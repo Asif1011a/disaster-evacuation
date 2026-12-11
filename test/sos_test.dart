@@ -10,21 +10,25 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   tearDown(() => Language.current = Language.english);
 
-  SosMessage message({GeoPoint? point = const GeoPoint(13.0475, 80.2624), int? battery = 42, DateTime? sent}) => SosMessage(
-    sender: 0xDEADBEEF,
-    number: 7,
-    need: SosNeed.medical,
-    people: 4,
-    battery: battery,
-    point: point,
-    sent: sent ?? DateTime.now(),
-  );
+  SosMessage message({GeoPoint? point = const GeoPoint(13.0475, 80.2624), int? battery = 42, DateTime? sent}) =>
+      SosMessage(
+        sender: 0xDEADBEEF,
+        number: 7,
+        need: SosNeed.medical,
+        people: 4,
+        battery: battery,
+        point: point,
+        sent: sent ?? DateTime.now(),
+      );
 
   test('an SOS survives the trip between two phones', () {
     final bytes = message().encode();
     expect(bytes.length, SosMessage.size);
     final got = SosMessage.decode(bytes)!;
-    expect((got.sender, got.number, got.need, got.people, got.battery, got.hops), (0xDEADBEEF, 7, SosNeed.medical, 4, 42, 0));
+    expect(
+      (got.sender, got.number, got.need, got.people, got.battery, got.hops),
+      (0xDEADBEEF, 7, SosNeed.medical, 4, 42, 0),
+    );
     expect(got.point!.distanceTo(const GeoPoint(13.0475, 80.2624)), lessThan(3));
     expect(DateTime.now().difference(got.sent).inMinutes, lessThan(2));
   });
@@ -67,7 +71,7 @@ void main() {
     test('works in Tamil', () {
       Language.current = Language.tamil;
       final text = helpText('ஆஷா', SosNeed.safe, const Whereabouts(district: 'Chennai', chosen: true));
-      expect(text, startsWith('ஆஷா பேசுகிறேன். நான் நலமாக உள்ளேன்.'));
+      expect(text, 'ஆஷா பேசுகிறேன். நான் நலமாக உள்ளேன். நான் சென்னை மாவட்டத்தில் உள்ளேன்.');
     });
   });
 }

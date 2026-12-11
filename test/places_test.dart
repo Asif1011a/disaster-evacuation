@@ -31,8 +31,13 @@ Place _place({
   emergencyRoom: emergencyRoom,
 );
 
-Situation _in(Hazard hazard, {double? height, double? windFrom, List<DangerSpot> danger = const [], Set<String> closed = const {}}) =>
-    Situation(here: _here, hazard: hazard, height: height, windFrom: windFrom, danger: danger, closed: closed);
+Situation _in(
+  Hazard hazard, {
+  double? height,
+  double? windFrom,
+  List<DangerSpot> danger = const [],
+  Set<String> closed = const {},
+}) => Situation(here: _here, hazard: hazard, height: height, windFrom: windFrom, danger: danger, closed: closed);
 
 void main() {
   test('never sends anyone to the beach in a cyclone or tsunami', () {
@@ -65,15 +70,24 @@ void main() {
 
   test('leaves out clinics that cannot treat an emergency', () {
     for (final name in ['Sri Eye Hospital', 'City Dental Care', 'Homoeo Clinic', 'ABC Laser Centre']) {
-      expect(isSuitable(_place(kind: PlaceKind.hospital, name: name), _in(Hazard.medical)), isFalse, reason: name);
+      expect(
+        isSuitable(_place(kind: PlaceKind.hospital, name: name), _in(Hazard.medical)),
+        isFalse,
+        reason: name,
+      );
     }
     for (final name in ['Government General Hospital', 'Apollo Hospital', 'Parent Care Hospital']) {
-      expect(isSuitable(_place(kind: PlaceKind.hospital, name: name), _in(Hazard.medical)), isTrue, reason: name);
+      expect(
+        isSuitable(_place(kind: PlaceKind.hospital, name: name), _in(Hazard.medical)),
+        isTrue,
+        reason: name,
+      );
     }
   });
 
   test('ranks by travel time and usefulness together', () {
-    Option option(Place p, double minutes) => Option(place: p, metres: minutes * 70, seconds: minutes * 60, byRoad: true);
+    Option option(Place p, double minutes) =>
+        Option(place: p, metres: minutes * 70, seconds: minutes * 60, byRoad: true);
     final plain = option(_place(), 10), shelter = option(_place(kind: PlaceKind.shelter), 15);
     final far = option(_place(kind: PlaceKind.shelter), 40);
     expect(rank([far, plain, shelter], _in(Hazard.cyclone)), [shelter, plain, far]);
@@ -98,7 +112,10 @@ void main() {
       final found = searchPlaces(places, 'police mylapore', here: _here);
       expect(found, isNotEmpty);
       expect(found.first.kind, PlaceKind.police);
-      expect(searchPlaces(places, 'hospital madurai').every((p) => p.kind == PlaceKind.hospital || p.name.isNotEmpty), isTrue);
+      expect(
+        searchPlaces(places, 'hospital madurai').every((p) => p.kind == PlaceKind.hospital || p.name.isNotEmpty),
+        isTrue,
+      );
       expect(searchPlaces(places, 'zzzzqq'), isEmpty);
       final near = searchPlaces(places, 'school', here: _here);
       for (var i = 1; i < near.length; i++) {

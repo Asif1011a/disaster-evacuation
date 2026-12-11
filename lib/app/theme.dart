@@ -95,6 +95,7 @@ extension AppContext on BuildContext {
   Palette get colours => Theme.of(this).extension<Palette>()!;
   TextTheme get text => Theme.of(this).textTheme;
   Color get muted => colours.muted;
+  bool get dark => Theme.of(this).brightness == Brightness.dark;
 }
 
 ThemeData buildTheme(Brightness brightness) {

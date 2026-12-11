@@ -133,17 +133,14 @@ class DirectionBanner extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Icon(turnIcon(then.turn), size: 22),
                         const SizedBox(width: 6),
-                        if (then.turn == Turn.arrive)
-                          Text(tr('you arrive'), style: const TextStyle(fontSize: 15))
-                        else if (then.road.isNotEmpty)
-                          Expanded(
-                            child: Text(
-                              then.road,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15),
-                            ),
+                        Expanded(
+                          child: Text(
+                            then.turn == Turn.arrive ? tr('you arrive') : then.road,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15),
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -168,6 +165,7 @@ class JourneyControls extends ConsumerWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: context.dark ? Border.all(color: c.line) : null,
         boxShadow: [BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, -4))],
       ),
       child: Material(

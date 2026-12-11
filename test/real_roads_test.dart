@@ -59,9 +59,11 @@ void main() {
       clock.reset();
       final plan = router.route(here, best.place.point, options)!;
       // ignore: avoid_print
-      print('$name: ${graph.roadCount} roads, load $loaded ms, ${places.length} places $searched ms, '
-          'route ${clock.elapsedMilliseconds} ms -> ${best.place.title} (${best.place.kind.label}), '
-          '${distanceText(plan.metres)}, ${durationText(plan.seconds)}, ${plan.steps.length} steps');
+      print(
+        '$name: ${graph.roadCount} roads, load $loaded ms, ${places.length} places $searched ms, '
+        'route ${clock.elapsedMilliseconds} ms -> ${best.place.title} (${best.place.kind.label}), '
+        '${distanceText(plan.metres)}, ${durationText(plan.seconds)}, ${plan.steps.length} steps',
+      );
       for (final s in plan.steps) {
         // ignore: avoid_print
         print('    ${distanceText(s.at)}: ${s.instruction}');

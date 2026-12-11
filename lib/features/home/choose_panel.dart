@@ -102,7 +102,8 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
               Notice(
                 icon: Icons.location_off_rounded,
                 tone: Tone.amber,
-                text: '${tr(where.problem?.text ?? 'Your location is not known')}. '
+                text:
+                    '${tr(where.problem?.text ?? 'Your location is not known')}. '
                     '${tr('Choose your district to see places.')}',
                 action: 'Choose district',
                 onAction: () => pickDistrict(context),
@@ -114,7 +115,7 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
                   child: Notice(
                     icon: Icons.location_off_rounded,
                     tone: Tone.amber,
-                    text: tr('These are measured from the middle of {0}, not from you.', [where.district ?? '']),
+                    text: tr('These are measured from the middle of {0}, not from you.', [tr(where.district ?? '')]),
                     action: 'Use my location',
                     onAction: () => fixLocation(context, ref),
                   ),
@@ -181,8 +182,7 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
                             minimumSize: const Size(64, 58),
                             textStyle: context.text.titleLarge?.copyWith(fontSize: 18),
                           ),
-                          onPressed: () =>
-                              startJourney(context, ref, picked.place, hazard: hazard, mode: choice.mode),
+                          onPressed: () => startJourney(context, ref, picked.place, hazard: hazard, mode: choice.mode),
                           icon: const Icon(Icons.navigation_rounded),
                           label: Text('${tr('Start')} · ${durationText(picked.seconds)}'),
                         ),
@@ -300,7 +300,12 @@ class _OptionCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(place.title, style: context.text.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            Text(
+                              place.title,
+                              style: context.text.titleMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             Text(
                               '${tr(place.kind.label)} · ${distanceText(option.metres)}',
                               style: context.text.bodyMedium?.copyWith(color: c.muted),
@@ -327,7 +332,9 @@ class _OptionCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(child: Text(tr(place.trust), style: context.text.bodySmall?.copyWith(color: c.muted))),
+                        Expanded(
+                          child: Text(tr(place.trust), style: context.text.bodySmall?.copyWith(color: c.muted)),
+                        ),
                         TextButton(
                           onPressed: () => showPlace(context, place, hazard: situation.hazard),
                           child: Text(tr('Details')),

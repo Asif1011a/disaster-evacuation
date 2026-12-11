@@ -25,7 +25,10 @@ class AppCard extends StatelessWidget {
       ),
       child: Material(
         color: colour ?? c.surface,
-        borderRadius: radius,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: colour == null && context.dark ? BorderSide(color: c.line) : BorderSide.none,
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -165,7 +168,9 @@ class Pill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[Icon(icon, size: 15, color: tone.strong(context)), const SizedBox(width: 5)],
-        Flexible(child: Text(tr(text), style: context.text.labelMedium?.copyWith(color: tone.strong(context)))),
+        Flexible(
+          child: Text(tr(text), style: context.text.labelMedium?.copyWith(color: tone.strong(context))),
+        ),
       ],
     ),
   );
@@ -173,7 +178,14 @@ class Pill extends StatelessWidget {
 
 /// A rounded choice that can be switched on.
 class ChoicePill extends StatelessWidget {
-  const ChoicePill({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.floating = false});
+  const ChoicePill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.floating = false,
+  });
 
   final String label;
   final bool selected, floating;
@@ -204,7 +216,9 @@ class ChoicePill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[Icon(icon, size: 19, color: ink), const SizedBox(width: 7)],
-                  Text(tr(label), style: context.text.labelLarge?.copyWith(color: ink, fontSize: 14.5)),
+                  Flexible(
+                    child: Text(tr(label), style: context.text.labelLarge?.copyWith(color: ink, fontSize: 14.5)),
+                  ),
                 ],
               ),
             ),
@@ -217,7 +231,15 @@ class ChoicePill extends StatelessWidget {
 
 /// A message with an icon, for problems and empty states.
 class Notice extends StatelessWidget {
-  const Notice({super.key, required this.icon, required this.text, this.title, this.action, this.onAction, this.tone = Tone.slate});
+  const Notice({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.title,
+    this.action,
+    this.onAction,
+    this.tone = Tone.slate,
+  });
 
   final IconData icon;
   final String text;
@@ -281,7 +303,7 @@ class MapButton extends StatelessWidget {
         ),
         child: Material(
           color: on ? c.brand : c.surface,
-          shape: const CircleBorder(),
+          shape: CircleBorder(side: context.dark ? BorderSide(color: c.line) : BorderSide.none),
           clipBehavior: Clip.antiAlias,
           child: Tooltip(
             message: tr(label),
@@ -339,11 +361,8 @@ Future<void> sendText(BuildContext context, List<String> numbers, String text) =
 );
 
 /// Opens WhatsApp, where the person picks who to send the text to.
-Future<void> sendWhatsApp(BuildContext context, String text) => _open(
-  context,
-  Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-  'Could not open WhatsApp.',
-);
+Future<void> sendWhatsApp(BuildContext context, String text) =>
+    _open(context, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), 'Could not open WhatsApp.');
 
 Future<void> _open(BuildContext context, Uri uri, String problem) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -412,7 +431,12 @@ class QuickAction extends StatelessWidget {
             child: IconTile(icon, tone: tone, size: 56),
           ),
           const SizedBox(height: 7),
-          Text(tr(label), textAlign: TextAlign.center, maxLines: 2, style: context.text.labelMedium?.copyWith(height: 1.2)),
+          Text(
+            tr(label),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: context.text.labelMedium?.copyWith(height: 1.2),
+          ),
         ],
       ),
     ),
@@ -489,6 +513,7 @@ class MapSheet extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: context.dark ? Border.all(color: c.line) : null,
             boxShadow: [BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, -4))],
           ),
           child: Material(
