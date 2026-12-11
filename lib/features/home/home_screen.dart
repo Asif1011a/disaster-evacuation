@@ -118,6 +118,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.listen(choiceProvider.select((c) => c == null), (_, closed) {
       if (closed && ref.read(journeyProvider) == null) _map.currentState?.level();
     });
+    ref.listen(radarProvider, (before, next) {
+      // Rain clouds are far bigger than streets, so show the whole region.
+      if (next.value != null && before?.value == null) {
+        _map.currentState?.goTo(ref.read(locationProvider).point ?? _tamilNadu, zoom: 6.6);
+      }
+    });
     ref.listen(mapAgainProvider, (_, _) {
       if (_sheet.isAttached) _sheet.reset();
       _map.currentState?.level();
@@ -159,6 +165,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     choosing ? ref.read(choiceProvider.notifier).pick(place) : showPlace(context, place),
                 onDanger: going ? null : (id) => showDanger(context, id),
                 onHold: going || choosing ? null : (at) => openReport(context, at),
+                // The phone can switch to dark mode in the middle of a journey.
+                onReady: () {
+                  if (ref.read(journeyProvider) != null) {
+                    _follow();
+                  } else if (ref.read(choiceProvider) != null) {
+                    _showRoute(ref.read(previewProvider).value, ref.read(pickedProvider)?.place.point);
+                  }
+                },
                 onTouched: () {
                   _placed = true;
                   if (going && _following) setState(() => _following = false);

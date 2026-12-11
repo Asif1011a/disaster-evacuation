@@ -39,6 +39,7 @@ class SafeMap extends ConsumerStatefulWidget {
     this.onDanger,
     this.onHold,
     this.onTouched,
+    this.onReady,
   });
 
   final GeoPoint start;
@@ -61,6 +62,9 @@ class SafeMap extends ConsumerStatefulWidget {
   /// Called when the user moves the map by hand.
   final VoidCallback? onTouched;
 
+  /// Called when the map is on screen, also after it was made again for dark mode.
+  final VoidCallback? onReady;
+
   @override
   ConsumerState<SafeMap> createState() => SafeMapState();
 }
@@ -68,6 +72,7 @@ class SafeMap extends ConsumerStatefulWidget {
 class SafeMapState extends ConsumerState<SafeMap> {
   MapLibreMapController? _map;
   var _ready = false, _drawn = false;
+  bool? _dark;
   GeoPoint? _streetsAt, _placesAt;
 
   /// Areas with their own detailed map file, where small streets are already drawn.
@@ -150,6 +155,7 @@ class SafeMapState extends ConsumerState<SafeMap> {
     _radarShown = false;
     unawaited(_drawRadar(ref.read(radarProvider).value));
     _settled();
+    widget.onReady?.call();
   }
 
   /// Loads what is near the middle of the screen once the map stops moving.
@@ -301,7 +307,13 @@ class SafeMapState extends ConsumerState<SafeMap> {
       if (!next.isLoading) _drawRadar(next.value);
     });
     ref.listen(settingsProvider.select((s) => s.saved), (_, _) => _drawPlaces());
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = context.dark;
+    if (_dark != dark) {
+      // The map is made again in the other colours, so nothing is on it yet.
+      _dark = dark;
+      _map = null;
+      _ready = _drawn = false;
+    }
     return switch (files) {
       AsyncData(:final value) => Listener(
         onPointerMove: (e) {

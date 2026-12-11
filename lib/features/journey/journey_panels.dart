@@ -182,12 +182,16 @@ class JourneyControls extends ConsumerWidget {
   }
 }
 
+/// Goes off twice a minute, so the arrival time keeps moving while the user stands still.
+final _clockProvider = StreamProvider.autoDispose<int>((ref) => Stream.periodic(const Duration(seconds: 30), (n) => n));
+
 class _Going extends ConsumerWidget {
   const _Going(this.journey);
   final Journey journey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(_clockProvider);
     final p = journey.progress, going = journey.status == JourneyStatus.going;
     final voice = ref.watch(settingsProvider.select((s) => s.voice)), walking = journey.mode == TravelMode.walk;
     final chosen = ref.watch(locationProvider.select((l) => l.chosen));
