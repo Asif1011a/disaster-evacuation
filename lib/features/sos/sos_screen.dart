@@ -183,6 +183,11 @@ class _SosScreenState extends ConsumerState<SosScreen> {
             ),
           ),
           const SectionTitle('No network?'),
+          // Also shown at the top, but these switches are too far down to see it there.
+          if (sos.problem case final problem?) ...[
+            Notice(icon: Icons.error_outline_rounded, text: problem, tone: Tone.red),
+            const SizedBox(height: 10),
+          ],
           RowGroup(
             children: [
               for (final (icon, title, detail, active, set) in [
@@ -238,7 +243,7 @@ class _SosScreenState extends ConsumerState<SosScreen> {
             ),
             style: context.text.bodySmall?.copyWith(color: context.muted),
           ),
-          if (sos.bluetooth || sos.heard.isNotEmpty) ...[
+          if ((sos.bluetooth && sos.problem == null) || sos.heard.isNotEmpty) ...[
             const SectionTitle('SOS from nearby phones'),
             if (sos.heard.isEmpty)
               const Notice(icon: Icons.hearing_rounded, text: 'None heard yet. Keep this on and walk around slowly.')

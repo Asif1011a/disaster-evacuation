@@ -436,6 +436,8 @@ const tamilWords = <String, String>{
   'We are {0} people.': 'நாங்கள் {0} பேர்.',
   'Allow "Nearby devices" for SafeEvac in phone settings to use Bluetooth SOS.':
       'புளூடூத் SOS பயன்படுத்த தொலைபேசி அமைப்புகளில் SafeEvac-க்கு "Nearby devices" அனுமதி கொடுக்கவும்.',
+  'This phone cannot hear others yet. Switch on Location, and allow "Precise" location for SafeEvac.':
+      'இந்தத் தொலைபேசியால் இன்னும் மற்றவர்களின் SOS-ஐப் பெற முடியாது. இருப்பிடத்தை (Location) இயக்கி, SafeEvac-க்கு "Precise" அனுமதி கொடுக்கவும்.',
   'Bluetooth is off. Switch it on and try again.': 'புளூடூத் அணைக்கப்பட்டுள்ளது. இயக்கி மீண்டும் முயற்சி செய்யவும்.',
   'This phone can listen but cannot send over Bluetooth. Use the siren and torch.':
       'இந்தத் தொலைபேசியால் புளூடூத்தில் கேட்க முடியும், அனுப்ப முடியாது. சைரனையும் டார்ச்சையும் பயன்படுத்தவும்.',

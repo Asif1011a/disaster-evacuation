@@ -7,7 +7,9 @@ import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/sos/sos_message.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// An SOS picked up from another phone. Nothing proves who sent it.
@@ -54,7 +56,7 @@ class SosState {
         sending: stopSending ? null : sending ?? this.sending,
         listening: listening ?? this.listening,
         heard: heard ?? this.heard,
-        problem: clearProblem ? null : problem ?? this.problem,
+        problem: problem ?? (clearProblem ? null : this.problem),
         siren: siren ?? this.siren,
         torch: torch ?? this.torch,
       );
@@ -74,7 +76,9 @@ class SosNotifier extends Notifier<SosState> {
 
   @override
   SosState build() {
+    final screen = AppLifecycleListener(onResume: _hearAgain);
     ref.onDispose(() {
+      screen.dispose();
       _stream?.cancel();
       _refresh?.cancel();
     });
@@ -104,8 +108,33 @@ class SosNotifier extends Notifier<SosState> {
 
   Future<void> listen({required bool on}) async {
     if (on && !await _allowed()) return;
-    state = state.copyWith(listening: on, clearProblem: true);
+    if (on) await Permission.locationWhenInUse.request();
+    state = state.copyWith(
+      listening: on,
+      clearProblem: true,
+      problem: on && !await _canHear() ? _deaf : null,
+    );
     await _apply();
+  }
+
+  static const _deaf =
+      'This phone cannot hear others yet. Switch on Location, and allow "Precise" location for SafeEvac.';
+
+  /// Android drops everything heard over Bluetooth, without an error, unless Location is on and precise.
+  /// Sending an SOS works either way.
+  Future<bool> _canHear() async {
+    try {
+      if (!await Permission.locationWhenInUse.isGranted) return false;
+      return await Geolocator.isLocationServiceEnabled() &&
+          await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.precise;
+    } on Exception {
+      return true; // Unknown, so do not show a warning that may be wrong.
+    }
+  }
+
+  /// Clears the warning once the user has been to the phone settings and fixed it.
+  Future<void> _hearAgain() async {
+    if (state.listening && state.problem == _deaf && await _canHear()) state = state.copyWith(clearProblem: true);
   }
 
   /// Every way of calling for help at once. The siren and torch start first, as they need no permission.
@@ -183,7 +212,10 @@ class SosNotifier extends Notifier<SosState> {
           DateTime.now().difference(before.heard).inSeconds < 30) {
         return;
       }
-      state = state.copyWith(heard: [heard, ...state.heard.where((h) => h.message.sender != message.sender)]);
+      state = state.copyWith(
+        heard: [heard, ...state.heard.where((h) => h.message.sender != message.sender)],
+        clearProblem: state.problem == _deaf,
+      );
       return;
     }
     switch (event['status']) {
