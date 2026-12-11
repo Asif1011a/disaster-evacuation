@@ -1,7 +1,7 @@
 name: disaster_evacuation_app
 description: Gets people in Tamil Nadu to safety in a disaster, even with no internet.
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: ^3.14.0

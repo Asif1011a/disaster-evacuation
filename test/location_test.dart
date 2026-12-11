@@ -5,8 +5,10 @@ import 'package:disaster_evacuation_app/core/geo.dart';
 import 'package:disaster_evacuation_app/core/store.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/places/places_data.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 
 const _coimbatore = GeoPoint(11.0168, 76.9558), _chennai = GeoPoint(13.0475, 80.2624);
 
@@ -82,6 +84,46 @@ void main() {
   test('a position from a moment ago is trusted when the app opens again', () async {
     final app = await open(saved: _coimbatore, age: const Duration(minutes: 2));
     expect(app.read(locationProvider).old, isFalse);
+  });
+
+  testWidgets('when the Google pop-up is refused, it never comes back', (tester) async {
+    final app = (await tester.runAsync(open))!;
+    final asked = <bool>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('flutter.baseflow.com/geolocator'), (call) async {
+      switch (call.method) {
+        case 'isLocationServiceEnabled':
+          return true;
+        case 'checkPermission':
+          return LocationPermission.whileInUse.index;
+        case 'getCurrentPosition':
+          final plain = (call.arguments as Map)['forceLocationManager'] as bool;
+          asked.add(plain);
+          if (!plain) throw PlatformException(code: 'LOCATION_SERVICES_DISABLED');
+          return {
+            'latitude': _coimbatore.lat,
+            'longitude': _coimbatore.lon,
+            'timestamp': DateTime.now().millisecondsSinceEpoch.toDouble(),
+            'accuracy': 9.0,
+            'altitude': 0.0,
+            'heading': 0.0,
+            'speed': 0.0,
+            'speed_accuracy': 0.0,
+            'is_mocked': false,
+          };
+      }
+      return null;
+    });
+    messenger.setMockStreamHandler(
+      const EventChannel('flutter.baseflow.com/geolocator_updates_android'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+    final location = app.read(locationProvider.notifier);
+    await tester.runAsync(location.locate);
+    expect(app.read(locationProvider).district, 'Coimbatore');
+    await tester.runAsync(location.locate);
+    expect(asked, [false, true, true]);
+    location.pause();
   });
 
   test('towns across Coimbatore district are recognised', () {

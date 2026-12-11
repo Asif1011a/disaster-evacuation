@@ -84,6 +84,29 @@ class LocationNotifier extends Notifier<Whereabouts> {
 
   static const _freshFor = Duration(minutes: 10);
 
+  /// With Wi-Fi off, Google's location service can show a pop-up on every request. After one refusal or no
+  /// answer, the phone's own location service is used until the app restarts, because that one never asks.
+  var _plain = false;
+
+  LocationSettings _settings({LocationAccuracy accuracy = LocationAccuracy.best, int metres = 0, int? seconds}) =>
+      AndroidSettings(
+        accuracy: accuracy,
+        distanceFilter: metres,
+        forceLocationManager: _plain,
+        timeLimit: seconds == null ? null : Duration(seconds: seconds),
+      );
+
+  Future<Position> _now() async {
+    if (!_plain) {
+      try {
+        return await Geolocator.getCurrentPosition(locationSettings: _settings(seconds: 15));
+      } on Exception {
+        _plain = true;
+      }
+    }
+    return Geolocator.getCurrentPosition(locationSettings: _settings(seconds: 12));
+  }
+
   @override
   Whereabouts build() {
     ref.onDispose(() => _stream?.cancel());
@@ -115,19 +138,15 @@ class LocationNotifier extends Notifier<Whereabouts> {
     try {
       problem = await _check(ask: ask);
       if (problem == null) {
-        final quick = await Geolocator.getLastKnownPosition();
+        final quick = await Geolocator.getLastKnownPosition(forceAndroidLocationManager: _plain);
         if (quick != null && DateTime.now().difference(quick.timestamp) < _freshFor) await _use(quick);
-        await _use(
-          await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(timeLimit: Duration(seconds: 15)),
-          ),
-        );
+        await _use(await _now());
         if (!state.live) problem = LocationProblem.rough;
       }
     } on TimeoutException {
       problem = state.live ? null : state.problem ?? LocationProblem.noFix;
     } on Exception {
-      problem = LocationProblem.noFix;
+      problem = state.live ? null : LocationProblem.noFix;
     }
     state = state.copyWith(searching: false, problem: problem, clearProblem: problem == null);
     // Keep trying after a guess or no answer, because GPS can need a minute.
@@ -163,7 +182,7 @@ class LocationNotifier extends Notifier<Whereabouts> {
   void _listen(LocationAccuracy accuracy, int metres) {
     _stream?.cancel();
     _stream = Geolocator.getPositionStream(
-      locationSettings: LocationSettings(accuracy: accuracy, distanceFilter: metres),
+      locationSettings: _settings(accuracy: accuracy, metres: metres),
     ).listen(_use, onError: (_) => pause());
   }
 

@@ -14,13 +14,15 @@ Takes about 30 minutes with two Android phones. Write down anything that fails, 
 4. Open SafeEvac, tap **Use my location**, and choose **Precise** and **While using the app**.
 
 - [ ] The app installs and opens
-- [ ] The map shows the right place, with street names and green pins
+- [ ] The map shows the right place, with street names and green pins. If it does not, go outside or near a window, tap the place name at the top, then **Use my location**
+- [ ] Indoors, the app says **Location not clear** when the phone is only guessing. It should not show another city
 
 ## 2. One phone, with no internet
 
 Switch on airplane mode, then switch Location back on if it went off.
 
-- [ ] **Find a safe place** shows places and a route
+- [ ] The dark card shows the nearest safe place and the walking time, and the way there is drawn on the map
+- [ ] Tapping **Cyclone** or **Earthquake** changes the answer, and **Go** shows the advice and more places
 - [ ] Walk a short way with **Start**. The arrow follows you and the turns are right
 - [ ] Directions are spoken aloud, in English and in Tamil. Tamil needs the Tamil voice from the phone's text-to-speech settings
 - [ ] **Road blocked** finds another way
