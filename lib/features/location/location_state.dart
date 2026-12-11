@@ -10,7 +10,8 @@ enum LocationProblem {
   off('Location is switched off on this phone'),
   denied('SafeEvac is not allowed to use your location'),
   blocked('Location is blocked for SafeEvac in phone settings'),
-  noFix('Could not get a GPS position yet');
+  noFix('Could not get a GPS position yet'),
+  rough('Your phone is only guessing where you are');
 
   const LocationProblem(this.text);
   final String text;
@@ -24,6 +25,7 @@ class Whereabouts {
     this.time,
     this.district,
     this.chosen = false,
+    this.live = false,
     this.searching = false,
     this.problem,
   });
@@ -40,23 +42,35 @@ class Whereabouts {
 
   /// True when the person picked a district because there was no GPS. The point is then only its middle.
   final bool chosen;
+
+  /// False when the point is only where the phone was last time, so the user may be somewhere else now.
+  final bool live;
   final bool searching;
   final LocationProblem? problem;
 
   /// Good enough to navigate with.
   bool get exact => point != null && !chosen;
 
-  Whereabouts copyWith({bool? searching, LocationProblem? problem, String? district, bool clearProblem = false}) =>
-      Whereabouts(
-        point: point,
-        accuracy: accuracy,
-        heading: heading,
-        time: time,
-        district: district ?? this.district,
-        chosen: chosen,
-        searching: searching ?? this.searching,
-        problem: clearProblem ? null : problem ?? this.problem,
-      );
+  /// An old position that has not been confirmed yet.
+  bool get old => exact && !live && !searching;
+
+  Whereabouts copyWith({
+    bool? live,
+    bool? searching,
+    LocationProblem? problem,
+    String? district,
+    bool clearProblem = false,
+  }) => Whereabouts(
+    point: point,
+    accuracy: accuracy,
+    heading: heading,
+    time: time,
+    district: district ?? this.district,
+    chosen: chosen,
+    live: live ?? this.live,
+    searching: searching ?? this.searching,
+    problem: clearProblem ? null : problem ?? this.problem,
+  );
 }
 
 final locationProvider = NotifierProvider<LocationNotifier, Whereabouts>(LocationNotifier.new);
@@ -64,16 +78,25 @@ final locationProvider = NotifierProvider<LocationNotifier, Whereabouts>(Locatio
 class LocationNotifier extends Notifier<Whereabouts> {
   StreamSubscription<Position>? _stream;
 
+  /// Indoors, Android may guess from the internet connection and be a whole city away. A position that could
+  /// be wrong by more metres than this is never used for warnings, places, routes or SOS.
+  static const mostWrong = 1000.0;
+
+  static const _freshFor = Duration(minutes: 10);
+
   @override
   Whereabouts build() {
     ref.onDispose(() => _stream?.cancel());
     return ref.read(storeProvider).peek('location', (json) {
+          final accuracy = (json['accuracy'] as num).toDouble(), time = DateTime.parse(json['time'] as String);
+          if (accuracy > mostWrong) return const Whereabouts();
           return Whereabouts(
             point: GeoPoint.fromJson(json['point'] as List),
-            accuracy: (json['accuracy'] as num).toDouble(),
-            time: DateTime.parse(json['time'] as String),
+            accuracy: accuracy,
+            time: time,
             district: json['district'] as String?,
             chosen: json['chosen'] as bool,
+            live: DateTime.now().difference(time) < _freshFor,
           );
         }) ??
         const Whereabouts();
@@ -82,24 +105,34 @@ class LocationNotifier extends Notifier<Whereabouts> {
   /// Finds the phone. Only shows Android's permission question when [ask] is true.
   Future<void> locate({bool ask = false}) async {
     if (state.searching) return;
-    state = state.copyWith(searching: true, clearProblem: true);
+    final last = state.time;
+    state = state.copyWith(
+      searching: true,
+      clearProblem: true,
+      live: state.live && last != null && DateTime.now().difference(last) < _freshFor,
+    );
     LocationProblem? problem;
     try {
       problem = await _check(ask: ask);
       if (problem == null) {
         final quick = await Geolocator.getLastKnownPosition();
-        if (quick != null && DateTime.now().difference(quick.timestamp).inMinutes < 10) await _use(quick);
-        await _use(await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(timeLimit: Duration(seconds: 15)),
-        ));
+        if (quick != null && DateTime.now().difference(quick.timestamp) < _freshFor) await _use(quick);
+        await _use(
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(timeLimit: Duration(seconds: 15)),
+          ),
+        );
+        if (!state.live) problem = LocationProblem.rough;
       }
     } on TimeoutException {
-      problem = state.exact ? null : LocationProblem.noFix;
+      problem = state.live ? null : state.problem ?? LocationProblem.noFix;
     } on Exception {
       problem = LocationProblem.noFix;
     }
     state = state.copyWith(searching: false, problem: problem, clearProblem: problem == null);
-    if (problem == null && _stream == null) _listen(LocationAccuracy.high, 15);
+    // Keep trying after a guess or no answer, because GPS can need a minute.
+    final allowed = problem == null || problem == LocationProblem.rough || problem == LocationProblem.noFix;
+    if (allowed && _stream == null) _listen(LocationAccuracy.high, 15);
   }
 
   Future<LocationProblem?> _check({required bool ask}) async {
@@ -139,17 +172,31 @@ class LocationNotifier extends Notifier<Whereabouts> {
     _set(Whereabouts(point: district.centre, time: DateTime.now(), district: district.name, chosen: true));
   }
 
-  Future<void> _use(Position p) async {
-    final point = GeoPoint(p.latitude, p.longitude);
+  Future<void> _use(Position p) => take(
+    GeoPoint(p.latitude, p.longitude),
+    accuracy: p.accuracy,
+    time: p.timestamp,
+    heading: p.speed > 0.7 ? p.heading : null,
+  );
+
+  /// Takes in a position from the phone, unless it is only a guess.
+  Future<void> take(GeoPoint point, {required double accuracy, required DateTime time, double? heading}) async {
+    if (accuracy > mostWrong) {
+      if (!state.live) state = state.copyWith(problem: LocationProblem.rough);
+      return;
+    }
     final moved = state.point == null || state.chosen || state.point!.distanceTo(point) > 1000;
-    _set(Whereabouts(
-      point: point,
-      accuracy: p.accuracy,
-      heading: p.speed > 0.7 ? p.heading : null,
-      time: p.timestamp,
-      district: moved ? null : state.district,
-      searching: state.searching,
-    ));
+    _set(
+      Whereabouts(
+        point: point,
+        accuracy: accuracy,
+        heading: heading,
+        time: time,
+        live: true,
+        district: moved ? null : state.district,
+        searching: state.searching,
+      ),
+    );
     if (moved || state.district == null) {
       final district = (await ref.read(placesProvider.future)).districtAt(point);
       if (state.point == point) _set(state.copyWith(district: district));
@@ -163,13 +210,15 @@ class LocationNotifier extends Notifier<Whereabouts> {
     // Once every half minute is enough for "where was I last".
     if (next.point == null || (!next.chosen && DateTime.now().difference(_saved).inSeconds < 30)) return;
     _saved = DateTime.now();
-    unawaited(ref.read(storeProvider).write('location', {
-      'point': next.point!.toJson(),
-      'accuracy': next.accuracy,
-      'time': (next.time ?? DateTime.now()).toIso8601String(),
-      'district': next.district,
-      'chosen': next.chosen,
-    }));
+    unawaited(
+      ref.read(storeProvider).write('location', {
+        'point': next.point!.toJson(),
+        'accuracy': next.accuracy,
+        'time': (next.time ?? DateTime.now()).toIso8601String(),
+        'district': next.district,
+        'chosen': next.chosen,
+      }),
+    );
   }
 }
 

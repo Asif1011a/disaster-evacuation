@@ -198,6 +198,8 @@ class _SosScreenState extends ConsumerState<SosScreen> {
                       ? 'Phones with SafeEvac can see it and pass it on'
                       : sos.sending!.point == null
                       ? 'Sending, without your position'
+                      : where.old
+                      ? 'Sending, with your last known position'
                       : 'Sending, with your position',
                   sos.sending != null,
                   ({required bool on}) => on ? notifier.send(_need, _people) : notifier.stopSending(),

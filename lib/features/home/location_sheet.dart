@@ -26,13 +26,24 @@ Future<void> showLocationSheet(BuildContext context) => showSheet<void>(
           Text(tr(where.district ?? 'Your location'), style: context.text.headlineSmall),
           const SizedBox(height: 4),
           Text(tr(detail), style: context.text.bodyMedium?.copyWith(color: context.muted)),
+          if (!where.searching && !where.chosen) ...[
+            const SizedBox(height: 10),
+            Text(
+              tr(
+                where.problem == LocationProblem.rough
+                    ? 'Go outside or near a window, and allow "Precise" location for SafeEvac. Then try again.'
+                    : 'Is this the wrong place? Go outside or near a window and try again. Walls can block GPS.',
+              ),
+              style: context.text.bodyMedium,
+            ),
+          ],
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: where.searching
                 ? null
                 : () async {
                     await fixLocation(context, ref);
-                    if (context.mounted && ref.read(locationProvider).exact) Navigator.pop(context);
+                    if (context.mounted && ref.read(locationProvider).live) Navigator.pop(context);
                   },
             icon: const Icon(Icons.my_location_rounded),
             label: Text(tr(where.searching ? 'Finding you' : 'Use my location')),

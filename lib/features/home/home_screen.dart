@@ -247,7 +247,11 @@ class _TopCard extends ConsumerWidget {
     final where = ref.watch(locationProvider), here = ref.watch(alertsHereProvider);
     final snapshot = ref.watch(alertsProvider).value, weather = ref.watch(weatherProvider).value;
     final (status, tone) = where.point == null
-        ? (tr('Set your location'), Tone.blue)
+        ? where.problem == LocationProblem.rough
+              ? (tr('Location not clear. Tap to set it'), Tone.amber)
+              : (tr('Set your location'), Tone.blue)
+        : where.old && where.time != null
+        ? (tr('You were here {0}. Tap to update', [agoText(where.time!)]), Tone.amber)
         : here.isNotEmpty
         ? (here.length == 1 ? tr('1 warning here') : tr('{0} warnings here', [here.length]), here.first.level.tone)
         : snapshot?.checked == null

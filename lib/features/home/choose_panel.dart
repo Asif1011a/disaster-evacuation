@@ -120,6 +120,19 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
                     onAction: () => fixLocation(context, ref),
                   ),
                 ),
+              if (where.old && where.time != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Notice(
+                    icon: Icons.location_off_rounded,
+                    tone: Tone.amber,
+                    text: tr('These are measured from where you were {0}. You may be somewhere else now.', [
+                      agoText(where.time!),
+                    ]),
+                    action: 'Use my location',
+                    onAction: () => fixLocation(context, ref),
+                  ),
+                ),
               ...switch (plan) {
                 AsyncData(:final value?) => _results(value, choice, picked),
                 AsyncError() => [

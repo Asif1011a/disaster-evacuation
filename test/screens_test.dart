@@ -161,6 +161,11 @@ void main() {
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     Language.current = language;
+    // There is no GPS here, so answer as a phone with location switched off.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter.baseflow.com/geolocator'),
+      (call) async => call.method == 'isLocationServiceEnabled' ? false : null,
+    );
     final store = Store(folder);
     await tester.runAsync(() async {
       await store.write('location', {
