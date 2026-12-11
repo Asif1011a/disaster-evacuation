@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/routing/route_models.dart';
 
 /// Where someone is on their route.
@@ -83,9 +84,12 @@ class RouteFollower {
       _spokenStep = step;
       _spokenNear = false;
       if (p.toNext > near) {
-        final distance = p.next.turn == Turn.arrive ? 'Your safe place is ' : 'In ';
-        final rest = p.next.turn == Turn.arrive ? ' ahead' : ', ${_lower(p.next.instruction)}';
-        if (p.toNext <= far * 1.5 || step == 1) return '$distance${_spokenDistance(p.toNext)}$rest';
+        if (p.toNext <= far * 1.5 || step == 1) {
+          final distance = _spokenDistance(p.toNext);
+          return p.next.turn == Turn.arrive
+              ? tr('Your safe place is {0} ahead', [distance])
+              : tr('In {0}, {1}', [distance, _lower(p.next.instruction)]);
+        }
         _spokenStep = -1; // Too early. Say it when it is closer.
         return null;
       }
@@ -102,9 +106,9 @@ class RouteFollower {
   static String _spokenDistance(double metres) {
     if (metres >= 950) {
       final km = (metres / 100).round() / 10;
-      return km == km.roundToDouble() ? '${km.round()} kilometres' : '$km kilometres';
+      return tr('{0} kilometres', [km == km.roundToDouble() ? km.round() : km]);
     }
-    return '${max(10, (metres / 10).round() * 10)} metres';
+    return tr('{0} metres', [max(10, (metres / 10).round() * 10)]);
   }
 
   /// The nearest point on the route. Where the route passes close to itself, the part just ahead of the

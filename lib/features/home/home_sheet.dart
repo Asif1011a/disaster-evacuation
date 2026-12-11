@@ -20,8 +20,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomeSheet extends ConsumerWidget {
-  const HomeSheet({super.key, required this.start});
-  final double start;
+  const HomeSheet({super.key, required this.start, required this.highest, this.controller});
+  final DraggableScrollableController? controller;
+  final double start, highest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +30,8 @@ class HomeSheet extends ConsumerWidget {
     return MapSheet(
       start: start,
       smallest: 106,
+      highest: highest,
+      controller: controller,
       children: [
         const _SafePlaceButton(),
         const SizedBox(height: 16),

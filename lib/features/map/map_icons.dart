@@ -31,6 +31,7 @@ extension PlaceColours on PlaceKind {
 Future<Map<String, Uint8List>> drawMapIcons() async => {
   for (final kind in PlaceKind.values) kind.name: await _dot(kind.icon, kind.solid, 32),
   for (final kind in SavedKind.values) 'saved-${kind.name}': await _dot(kind.icon, const Color(0xFF111827), 34),
+  'me': await _dot(Icons.navigation_rounded, const Color(0xFF2563EB), 38),
   'sos': await _dot(Icons.sos_rounded, Solid.sos, 42),
   'goal': await _pin(Icons.flag_rounded, Solid.safe, 46),
 };

@@ -87,13 +87,13 @@ class DirectionBanner extends ConsumerWidget {
     };
     final then = p?.then;
     final soon = journey.status == JourneyStatus.going && then != null && p!.toNext < 150;
-    return DefaultTextStyle.merge(
-      style: const TextStyle(color: Colors.white),
-      child: IconTheme.merge(
-        data: const IconThemeData(color: Colors.white),
-        child: AppCard(
-          colour: colour,
-          padding: EdgeInsets.zero,
+    return AppCard(
+      colour: colour,
+      padding: EdgeInsets.zero,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: IconTheme.merge(
+          data: const IconThemeData(color: Colors.white),
           child: Semantics(
             liveRegion: true,
             child: Column(
@@ -240,8 +240,7 @@ class _Going extends ConsumerWidget {
             IconButton.filledTonal(
               tooltip: tr(walking ? 'Switch to driving' : 'Switch to walking'),
               style: _round(context),
-              onPressed: () =>
-                  ref.read(journeyProvider.notifier).setMode(walking ? TravelMode.drive : TravelMode.walk),
+              onPressed: () => ref.read(journeyProvider.notifier).setMode(walking ? TravelMode.drive : TravelMode.walk),
               icon: Icon(walking ? Icons.directions_walk_rounded : Icons.directions_car_rounded),
             ),
           ],

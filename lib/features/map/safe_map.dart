@@ -67,7 +67,7 @@ class SafeMap extends ConsumerStatefulWidget {
 
 class SafeMapState extends ConsumerState<SafeMap> {
   MapLibreMapController? _map;
-  var _ready = false;
+  var _ready = false, _drawn = false;
   GeoPoint? _streetsAt, _placesAt;
 
   /// Areas with their own detailed map file, where small streets are already drawn.
@@ -79,33 +79,37 @@ class SafeMapState extends ConsumerState<SafeMap> {
     return target == null ? widget.start : GeoPoint(target.latitude, target.longitude);
   }
 
-  Future<void> goTo(GeoPoint p, {double? zoom}) async => _map?.animateCamera(
-    zoom == null ? CameraUpdate.newLatLng(_latLng(p)) : CameraUpdate.newLatLngZoom(_latLng(p), zoom),
-    duration: const Duration(milliseconds: 600),
-  );
+  /// A change of padding stops a movement that is under way, so each movement waits for it.
+  Future<void> _move(CameraUpdate update, {int milliseconds = 600}) async {
+    await WidgetsBinding.instance.endOfFrame;
+    await _padded;
+    if (mounted) await _map?.animateCamera(update, duration: Duration(milliseconds: milliseconds));
+  }
+
+  Future<void>? _padded;
+
+  Future<void> goTo(GeoPoint p, {double? zoom}) =>
+      _move(zoom == null ? CameraUpdate.newLatLng(_latLng(p)) : CameraUpdate.newLatLngZoom(_latLng(p), zoom));
 
   /// Puts the user at the bottom third of the screen, looking the way they are going.
-  Future<void> follow(GeoPoint p, double bearing, {double zoom = 16.8}) async => _map?.animateCamera(
+  Future<void> follow(GeoPoint p, double bearing, {double zoom = 16.8}) => _move(
     CameraUpdate.newCameraPosition(
       CameraPosition(target: _latLng(p.move(70, bearing)), zoom: zoom, bearing: bearing, tilt: 35),
     ),
-    duration: const Duration(milliseconds: 800),
+    milliseconds: 800,
   );
 
-  /// Turns the map back to north and flat after directions.
-  Future<void> level() async {
+  /// Goes back to the user, with the map flat and north at the top.
+  Future<void> level({double zoom = 15}) async {
     final p = ref.read(locationProvider).point;
     if (p == null) return;
-    await _map?.animateCamera(
-      CameraUpdate.newCameraPosition(CameraPosition(target: _latLng(p), zoom: 15)),
-      duration: const Duration(milliseconds: 600),
-    );
+    await _move(CameraUpdate.newCameraPosition(CameraPosition(target: _latLng(p), zoom: zoom)));
   }
 
   Future<void> showAll(List<GeoPoint> points) async {
     if (points.isEmpty) return;
     final box = GeoBox.around(points);
-    await _map?.animateCamera(
+    await _move(
       CameraUpdate.newLatLngBounds(
         LatLngBounds(southwest: LatLng(box.south, box.west), northeast: LatLng(box.north, box.east)),
         left: 48,
@@ -113,7 +117,6 @@ class SafeMapState extends ConsumerState<SafeMap> {
         top: 48,
         bottom: 48,
       ),
-      duration: const Duration(milliseconds: 600),
     );
   }
 
@@ -125,7 +128,7 @@ class SafeMapState extends ConsumerState<SafeMap> {
       _drawPlaces();
     }
     if (!identical(oldWidget.places, widget.places)) _drawPlaces();
-    if (oldWidget.padding != widget.padding) _map?.updateContentInsets(widget.padding, true);
+    if (oldWidget.padding != widget.padding) _padded = _map?.updateContentInsets(widget.padding);
   }
 
   Future<void> _styleLoaded() async {
@@ -172,7 +175,9 @@ class SafeMapState extends ConsumerState<SafeMap> {
       for (final s in ref.read(settingsProvider).saved)
         _feature(_dot(s.point), {'icon': 'saved-${s.kind.name}', 'order': 0}),
       for (final (i, p) in widget.places.indexed)
-        if (p.point != widget.goal && (p.point.lat - middle.lat).abs() < 0.35 && (p.point.lon - middle.lon).abs() < 0.35)
+        if (p.point != widget.goal &&
+            (p.point.lat - middle.lat).abs() < 0.35 &&
+            (p.point.lon - middle.lon).abs() < 0.35)
           _feature(_dot(p.point), {'icon': p.kind.name, 'order': _order(p), 'place': i}),
     ]);
   }
@@ -214,17 +219,28 @@ class SafeMapState extends ConsumerState<SafeMap> {
     }
   }
 
-  void _drawRoute() => _set('route', [if (widget.route case final r? when r.length > 1) _feature(_line(r))]);
+  /// The way by road, with dots from the user to the road and from the road to the door.
+  void _drawRoute() {
+    final here = ref.read(locationProvider), route = widget.route;
+    if (route == null || route.length < 2) return unawaited(_set('route', const []));
+    _set('route', [
+      _feature(_line(route)),
+      for (final (from, to) in [(here.exact ? here.point : null, route.first), (route.last, widget.goal)])
+        if (from != null && to != null && from.distanceTo(to) > 12 && from.distanceTo(to) < 1500)
+          _feature(_line([from, to]), {'gap': true}),
+    ]);
+  }
 
   void _drawMe(Whereabouts w) => _set('me', [
     if (w.point case final p? when w.exact) ...[
       if (w.accuracy > 15) _feature(_circle(p, min(w.accuracy, 2000))),
-      _feature(_dot(p)),
+      _feature(_dot(p), {'heading': ?w.heading}),
     ],
   ]);
 
-  void _drawDanger(List<DangerSpot> spots) =>
-      _set('danger', [for (final s in spots) _feature(_circle(s.centre, s.radius), {'danger': s.id})]);
+  void _drawDanger(List<DangerSpot> spots) => _set('danger', [
+    for (final s in spots) _feature(_circle(s.centre, s.radius), {'danger': s.id}),
+  ]);
 
   void _drawAlerts() {
     final alerts = [
@@ -234,10 +250,13 @@ class SafeMapState extends ConsumerState<SafeMap> {
     _set('alerts', [
       for (final a in alerts)
         for (final s in a.shape ?? const <GeoShape>[])
-          _feature({
-            'type': 'Polygon',
-            'coordinates': [_ring(s.ring)],
-          }, {'colour': _hex(a.level.solid)}),
+          _feature(
+            {
+              'type': 'Polygon',
+              'coordinates': [_ring(s.ring)],
+            },
+            {'colour': _hex(a.level.solid)},
+          ),
     ]);
   }
 
@@ -288,28 +307,46 @@ class SafeMapState extends ConsumerState<SafeMap> {
         onPointerMove: (e) {
           if (e.delta.distanceSquared > 4) widget.onTouched?.call();
         },
-        child: MapLibreMap(
-          key: ValueKey(dark),
-          styleString: mapStyle(value, dark: dark),
-          initialCameraPosition: CameraPosition(target: _latLng(widget.start), zoom: widget.zoom),
-          minMaxZoomPreference: const MinMaxZoomPreference(6, 18.5),
-          trackCameraPosition: true,
-          compassEnabled: false,
-          rotateGesturesEnabled: true,
-          tiltGesturesEnabled: false,
-          attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-          attributionButtonMargins: Point(10, widget.padding.bottom + 10),
-          onMapCreated: (map) => _map = map,
-          onStyleLoadedCallback: _styleLoaded,
-          onCameraIdle: _settled,
-          onMapClick: _tapped,
-          onMapLongClick: (_, at) => widget.onHold?.call(GeoPoint(at.latitude, at.longitude)),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MapLibreMap(
+              key: ValueKey(dark),
+              styleString: mapStyle(value, dark: dark),
+              initialCameraPosition: CameraPosition(target: _latLng(widget.start), zoom: widget.zoom),
+              minMaxZoomPreference: const MinMaxZoomPreference(6, 18.5),
+              trackCameraPosition: true,
+              compassEnabled: false,
+              rotateGesturesEnabled: true,
+              tiltGesturesEnabled: false,
+              attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+              attributionButtonMargins: Point(10, widget.padding.bottom + 10),
+              onMapCreated: (map) => _map = map,
+              onStyleLoadedCallback: _styleLoaded,
+              onCameraIdle: _settled,
+              onMapClick: _tapped,
+              onMapLongClick: (_, at) => widget.onHold?.call(GeoPoint(at.latitude, at.longitude)),
+              onMapIdle: () {
+                if (!_drawn && mounted) setState(() => _drawn = true);
+              },
+            ),
+            // Until the streets are drawn the map is all sea, which looks broken.
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _drawn ? 0 : 1,
+                duration: const Duration(milliseconds: 350),
+                child: ColoredBox(color: context.colours.ground),
+              ),
+            ),
+          ],
         ),
       ),
       AsyncError(:final error) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text('${tr('The map could not be opened. Free some space on the phone and restart SafeEvac.')}\n\n$error'),
+          child: Text(
+            '${tr('The map could not be opened. Free some space on the phone and restart SafeEvac.')}\n\n$error',
+          ),
         ),
       ),
       _ => Center(
@@ -328,7 +365,10 @@ class SafeMapState extends ConsumerState<SafeMap> {
 
 LatLng _latLng(GeoPoint p) => LatLng(p.lat, p.lon);
 List<double> _pair(GeoPoint p) => [p.lon, p.lat];
-List<List<double>> _ring(List<GeoPoint> ring) => [for (final p in ring) _pair(p), if (ring.first != ring.last) _pair(ring.first)];
+List<List<double>> _ring(List<GeoPoint> ring) => [
+  for (final p in ring) _pair(p),
+  if (ring.first != ring.last) _pair(ring.first),
+];
 _Json _dot(GeoPoint p) => {'type': 'Point', 'coordinates': _pair(p)};
 _Json _line(List<GeoPoint> line) => {
   'type': 'LineString',

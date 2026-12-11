@@ -1,4 +1,5 @@
 import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The order matches KINDS in tool/data/make_places.py.
@@ -60,7 +61,7 @@ class Place {
 
   String get id => '${kind.index}:${point.lat.toStringAsFixed(5)}:${point.lon.toStringAsFixed(5)}';
 
-  String get title => name.isNotEmpty ? name : '${kind.label} (no name on the map)';
+  String get title => name.isNotEmpty ? name : '${tr(kind.label)} ${tr('(no name on the map)')}';
 
   /// What we honestly know about this place.
   String get trust => switch (kind) {

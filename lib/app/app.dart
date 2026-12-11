@@ -118,6 +118,9 @@ class _ShellState extends ConsumerState<Shell> {
         ref.read(alertsProvider.notifier).refresh();
         ref.read(locationProvider.notifier).locate();
       },
+      onHide: () {
+        if (ref.read(journeyProvider) == null) ref.read(locationProvider.notifier).pause();
+      },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(locationProvider.notifier).locate();

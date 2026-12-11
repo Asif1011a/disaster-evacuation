@@ -1,4 +1,5 @@
 import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 
 enum TravelMode {
   walk('Walk'),
@@ -60,19 +61,20 @@ class RouteStep {
   final GeoPoint point;
 
   String get instruction {
-    final onto = road.isEmpty ? '' : ' onto $road';
-    return switch (turn) {
-      Turn.start => road.isEmpty ? 'Start walking along the road' : 'Go along $road',
-      Turn.straight => road.isEmpty ? 'Keep going straight' : 'Continue$onto',
-      Turn.slightLeft => 'Keep left$onto',
-      Turn.left => 'Turn left$onto',
-      Turn.sharpLeft => 'Turn sharp left$onto',
-      Turn.slightRight => 'Keep right$onto',
-      Turn.right => 'Turn right$onto',
-      Turn.sharpRight => 'Turn sharp right$onto',
+    final words = switch (turn) {
+      Turn.start => road.isEmpty ? 'Start walking along the road' : 'Go along {0}',
+      Turn.straight => road.isEmpty ? 'Keep going straight' : 'Continue onto {0}',
+      Turn.slightLeft => 'Keep left',
+      Turn.left => 'Turn left',
+      Turn.sharpLeft => 'Turn sharp left',
+      Turn.slightRight => 'Keep right',
+      Turn.right => 'Turn right',
+      Turn.sharpRight => 'Turn sharp right',
       Turn.uTurn => 'Turn around when it is safe',
       Turn.arrive => 'You have arrived',
     };
+    final turning = turn.index >= Turn.slightLeft.index && turn.index <= Turn.sharpRight.index;
+    return tr(turning && road.isNotEmpty ? '$words onto {0}' : words, [road]);
   }
 }
 

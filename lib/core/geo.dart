@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:disaster_evacuation_app/core/words.dart';
+
 /// A place on the ground, in degrees.
 class GeoPoint {
   const GeoPoint(this.lat, this.lon);
@@ -98,23 +100,23 @@ class GeoShape {
 }
 
 String distanceText(double metres) {
-  if (metres < 1000) return '${max(10, (metres / 10).round() * 10)} m';
+  if (metres < 1000) return tr('{0} m', [max(10, (metres / 10).round() * 10)]);
   final km = metres / 1000;
-  return '${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
+  return tr('{0} km', [km.toStringAsFixed(km < 10 ? 1 : 0)]);
 }
 
 String durationText(double seconds) {
   final minutes = max(1, (seconds / 60).round());
-  if (minutes < 60) return '$minutes min';
+  if (minutes < 60) return tr('{0} min', [minutes]);
   final rest = minutes % 60;
-  return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+  return rest == 0 ? tr('{0} h', [minutes ~/ 60]) : tr('{0} h {1} min', [minutes ~/ 60, rest]);
 }
 
 /// "just now", "12 min ago", "3 h ago", "2 days ago".
 String agoText(DateTime time, [DateTime? now]) {
   final gap = (now ?? DateTime.now()).difference(time);
-  if (gap.inMinutes < 1) return 'just now';
-  if (gap.inMinutes < 60) return '${gap.inMinutes} min ago';
-  if (gap.inHours < 48) return '${gap.inHours} h ago';
-  return '${gap.inDays} days ago';
+  if (gap.inMinutes < 1) return tr('just now');
+  if (gap.inMinutes < 60) return tr('{0} min ago', [gap.inMinutes]);
+  if (gap.inHours < 48) return tr('{0} h ago', [gap.inHours]);
+  return tr('{0} days ago', [gap.inDays]);
 }

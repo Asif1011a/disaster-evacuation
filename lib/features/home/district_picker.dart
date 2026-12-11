@@ -1,5 +1,6 @@
 import 'package:disaster_evacuation_app/app/services.dart';
 import 'package:disaster_evacuation_app/app/theme.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/places/place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,10 +41,10 @@ class _DistrictsState extends ConsumerState<_Districts> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Choose your district', style: context.text.headlineSmall),
+          Text(tr('Choose your district'), style: context.text.headlineSmall),
           const SizedBox(height: 12),
           TextField(
-            decoration: const InputDecoration(hintText: 'Search', prefixIcon: Icon(Icons.search_rounded)),
+            decoration: InputDecoration(hintText: tr('Search'), prefixIcon: const Icon(Icons.search_rounded)),
             onChanged: (text) => setState(() => _search = text.trim()),
           ),
           const SizedBox(height: 8),
@@ -51,7 +52,7 @@ class _DistrictsState extends ConsumerState<_Districts> {
             child: all == null
                 ? const Center(child: CircularProgressIndicator())
                 : found.isEmpty
-                ? const Center(child: Text('No district with that name'))
+                ? Center(child: Text(tr('No district with that name')))
                 : ListView.separated(
                     itemCount: found.length,
                     separatorBuilder: (_, _) => const Divider(),

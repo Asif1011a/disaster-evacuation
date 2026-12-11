@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:disaster_evacuation_app/app/theme.dart';
 import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:flutter/services.dart';
@@ -452,10 +454,20 @@ class SwitchRow extends StatelessWidget {
 
 /// The white sheet that rises over the map.
 class MapSheet extends StatelessWidget {
-  const MapSheet({super.key, required this.start, required this.smallest, required this.children, this.bottom = 24});
+  const MapSheet({
+    super.key,
+    required this.start,
+    required this.smallest,
+    required this.highest,
+    required this.children,
+    this.bottom = 24,
+    this.controller,
+  });
 
-  /// Heights in logical pixels: when it opens, and pulled right down.
-  final double start, smallest;
+  final DraggableScrollableController? controller;
+
+  /// Heights in logical pixels: when it opens, pulled right down, and pulled right up.
+  final double start, smallest, highest;
   final List<Widget> children;
 
   /// Empty space under the last item.
@@ -464,14 +476,15 @@ class MapSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      double part(double pixels) => (pixels / box.maxHeight).clamp(0.1, 0.9);
+      double part(double pixels) => (pixels / box.maxHeight).clamp(0.1, 0.95);
       final c = context.colours;
       return DraggableScrollableSheet(
+        controller: controller,
         initialChildSize: part(start),
         minChildSize: part(smallest),
-        maxChildSize: 0.92,
+        maxChildSize: max(part(start), part(highest)),
         snap: true,
-        snapSizes: [if (part(start) > part(smallest) && part(start) < 0.9) part(start)],
+        snapSizes: [if (part(start) > part(smallest) && part(start) < part(highest)) part(start)],
         builder: (context, controller) => DecoratedBox(
           decoration: BoxDecoration(
             color: c.surface,

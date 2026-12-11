@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:disaster_evacuation_app/core/device.dart';
 import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/sos/sos_message.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,7 @@ class HeardSos {
   final DateTime heard;
 
   String get closeness => message.hops > 0
-      ? 'Passed on by ${message.hops} ${message.hops == 1 ? 'phone' : 'phones'}'
+      ? tr('Passed on by {0} phones', [message.hops])
       : signal > -60
           ? 'Very strong signal'
           : signal > -80
@@ -202,17 +203,22 @@ class SosNotifier extends Notifier<SosState> {
 
 /// A text message with the user's position, for their own SMS app.
 String helpText(String name, SosNeed need, Whereabouts where) {
-  final who = name.isEmpty ? '' : '$name here. ';
-  final what = switch (need) {
+  final what = tr(switch (need) {
     SosNeed.safe => 'I am safe.',
     SosNeed.rescue => 'I need rescue.',
     SosNeed.medical => 'I need medical help.',
     SosNeed.supplies => 'I need water or food.',
-  };
+  });
   final point = where.exact ? where.point : null;
-  if (point == null) return '$who$what${where.district == null ? '' : ' I am in ${where.district}.'}';
-  return '$who$what My location: https://maps.google.com/?q=${point.lat.toStringAsFixed(5)},${point.lon.toStringAsFixed(5)}'
-      ' (${_age(where.time)})';
+  return [
+    if (name.isNotEmpty) tr('{0} here.', [name]),
+    what,
+    if (point != null)
+      '${tr('My location:')} https://maps.google.com/?q=${point.lat.toStringAsFixed(5)},${point.lon.toStringAsFixed(5)} '
+          '(${_age(where.time)})'
+    else if (where.district case final district?)
+      tr('I am in {0}.', [district]),
+  ].join(' ');
 }
 
-String _age(DateTime? time) => time == null ? 'last known' : agoText(time);
+String _age(DateTime? time) => time == null ? tr('last known') : agoText(time);

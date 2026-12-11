@@ -35,6 +35,14 @@ class _PlaceDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final report = ref.watch(placeReportsProvider)[place.id];
     final here = ref.watch(locationProvider.select((l) => l.point));
+    final number = place.phone.isNotEmpty
+        ? place.phone
+        : switch (place.kind) {
+            PlaceKind.hospital => '108',
+            PlaceKind.police => '112',
+            PlaceKind.fire => '101',
+            _ => '1077',
+          };
     void go(TravelMode mode) => startJourney(context, ref, place, hazard: hazard, mode: mode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,7 +63,7 @@ class _PlaceDetails extends ConsumerWidget {
                     [
                       tr(place.kind.label),
                       place.district,
-                      if (here != null) tr('{0} away', [distanceText(here.distanceTo(place.point))]),
+                      if (here != null) tr('{0} in a straight line', [distanceText(here.distanceTo(place.point))]),
                     ].where((s) => s.isNotEmpty).join(' · '),
                     style: context.text.bodyMedium?.copyWith(color: context.muted),
                   ),
@@ -86,9 +94,9 @@ class _PlaceDetails extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
-          onPressed: () => call(context, place.phone.isEmpty ? '1077' : place.phone),
+          onPressed: () => call(context, number),
           icon: const Icon(Icons.call_rounded, size: 20),
-          label: Text(place.phone.isEmpty ? tr('Ask 1077 if it is open') : tr('Call {0}', [place.phone])),
+          label: Text(tr(number == '1077' ? 'Ask 1077 if it is open' : 'Call {0}', [number])),
         ),
         const SizedBox(height: 20),
         _Fact(Icons.info_outline_rounded, tr(place.trust)),

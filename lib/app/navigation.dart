@@ -18,7 +18,19 @@ final tabProvider = NotifierProvider<TabNotifier, AppTab>(TabNotifier.new);
 class TabNotifier extends Notifier<AppTab> {
   @override
   AppTab build() => AppTab.map;
-  void open(AppTab tab) => state = tab;
+  void open(AppTab tab) {
+    if (tab == AppTab.map && state == tab) ref.read(mapAgainProvider.notifier).tap();
+    state = tab;
+  }
+}
+
+/// Goes up each time Map is tapped while it is already open, to go back to the start of that screen.
+final mapAgainProvider = NotifierProvider<MapAgain, int>(MapAgain.new);
+
+class MapAgain extends Notifier<int> {
+  @override
+  int build() => 0;
+  void tap() => state++;
 }
 
 /// The disaster someone is choosing a safe place for, and the place picked so far.
@@ -45,7 +57,8 @@ class ChoiceNotifier extends Notifier<Choice?> {
 /// The safe places for the current choice.
 final choicePlanProvider = Provider.autoDispose<AsyncValue<EvacPlan?>>((ref) {
   final choice = ref.watch(choiceProvider);
-  if (choice == null) return const AsyncData(null);
+  // Nothing to choose during a journey.
+  if (choice == null || ref.watch(journeyProvider.select((j) => j != null))) return const AsyncData(null);
   return ref.watch(evacPlanProvider((hazard: choice.hazard, mode: choice.mode)));
 });
 
@@ -71,7 +84,7 @@ final previewProvider = FutureProvider.autoDispose<RoutePlan?>((ref) async {
 
 /// Back to the map, whatever is open on top of it.
 void showMap(BuildContext context, WidgetRef ref) {
-  ref.read(tabProvider.notifier).open(AppTab.map);
+  if (ref.read(tabProvider) != AppTab.map) ref.read(tabProvider.notifier).open(AppTab.map);
   Navigator.of(context).popUntil((route) => route.isFirst);
 }
 

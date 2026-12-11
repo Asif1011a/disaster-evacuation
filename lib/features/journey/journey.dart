@@ -4,6 +4,7 @@ import 'package:disaster_evacuation_app/app/services.dart';
 import 'package:disaster_evacuation_app/core/device.dart';
 import 'package:disaster_evacuation_app/core/geo.dart';
 import 'package:disaster_evacuation_app/core/voice.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
 import 'package:disaster_evacuation_app/features/location/location_state.dart';
 import 'package:disaster_evacuation_app/features/places/place.dart';
@@ -105,7 +106,7 @@ class JourneyNotifier extends Notifier<Journey?> {
   void repeat() {
     final p = state?.progress;
     if (p == null) return;
-    _say('In ${distanceText(p.toNext)}, ${p.next.instruction}', force: true);
+    _say(tr('In {0}, {1}', [distanceText(p.toNext), p.next.instruction]), force: true);
   }
 
   Future<void> _find({String? announce}) async {
@@ -113,7 +114,7 @@ class JourneyNotifier extends Notifier<Journey?> {
     if (journey == null || here == null) return;
     final request = ++_request;
     _lastRoute = DateTime.now();
-    if (announce != null) _say(announce);
+    if (announce != null) _say(tr(announce));
     final roads = ref.read(roadsProvider);
     final options = RouteOptions(
       mode: journey.mode,
@@ -132,7 +133,7 @@ class JourneyNotifier extends Notifier<Journey?> {
         mode: journey.mode,
         status: covered ? JourneyStatus.noSafeWay : JourneyStatus.directionOnly,
       );
-      if (covered) _say('There is no safe way to this place. Choose another one.');
+      if (covered) _say(tr('There is no safe way to this place. Choose another one.'));
       return;
     }
     final follower = _follower = RouteFollower(plan);
@@ -142,7 +143,13 @@ class JourneyNotifier extends Notifier<Journey?> {
       progress: follower.update(here),
       rerouted: !first,
     );
-    _say('${distanceText(plan.metres)} to go, about ${durationText(plan.seconds)}. ${plan.steps.first.instruction}.');
+    _say(
+      tr('{0} to go, about {1}. {2}.', [
+        distanceText(plan.metres),
+        durationText(plan.seconds),
+        plan.steps.first.instruction,
+      ]),
+    );
   }
 
   void _moved(Whereabouts w) {
@@ -174,7 +181,7 @@ class JourneyNotifier extends Notifier<Journey?> {
     state = state!.copyWith(status: JourneyStatus.arrived);
     ref.read(locationProvider.notifier).stopFollowing();
     unawaited(Device.keepScreenOn(on: false));
-    _say('You have arrived at ${state!.place.title}. Tell your family you are safe.');
+    _say(tr('You have arrived at {0}. Tell your family you are safe.', [state!.place.title]));
   }
 
   void _say(String text, {bool force = false}) {

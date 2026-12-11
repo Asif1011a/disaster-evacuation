@@ -24,7 +24,7 @@ class EvacPlan {
 typedef PlanRequest = ({Hazard hazard, TravelMode mode});
 
 final evacPlanProvider = FutureProvider.autoDispose.family<EvacPlan?, PlanRequest>((ref, request) async {
-  ref.watch(locationProvider.select((l) => (l.district, l.chosen)));
+  ref.watch(roughPointProvider);
   final here = ref.read(locationProvider).point;
   if (here == null) return null;
   final danger = ref.watch(dangerProvider), reports = ref.watch(placeReportsProvider);

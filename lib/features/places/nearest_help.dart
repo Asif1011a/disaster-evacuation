@@ -11,7 +11,7 @@ const _kinds = [PlaceKind.hospital, PlaceKind.police, PlaceKind.fire];
 
 /// The closest hospital, police station and fire station by road.
 final nearestHelpProvider = FutureProvider<List<Option>>((ref) async {
-  ref.watch(locationProvider.select((l) => (l.district, l.chosen)));
+  ref.watch(roughPointProvider);
   final danger = ref.watch(dangerProvider);
   final here = ref.read(locationProvider).point;
   if (here == null) return const [];

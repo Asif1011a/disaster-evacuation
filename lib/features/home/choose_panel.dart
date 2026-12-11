@@ -43,8 +43,8 @@ class ChooseHeader extends ConsumerWidget {
 
 /// What to do right now, then the best places to go, best first.
 class ChooseSheet extends ConsumerStatefulWidget {
-  const ChooseSheet({super.key, required this.start});
-  final double start;
+  const ChooseSheet({super.key, required this.start, required this.highest});
+  final double start, highest;
 
   @override
   ConsumerState<ChooseSheet> createState() => _ChooseSheetState();
@@ -64,6 +64,7 @@ class _ChooseSheetState extends ConsumerState<ChooseSheet> {
         MapSheet(
           start: widget.start,
           smallest: 210,
+          highest: widget.highest,
           bottom: 120 + MediaQuery.paddingOf(context).bottom,
           children: [
             _Advice(hazard),

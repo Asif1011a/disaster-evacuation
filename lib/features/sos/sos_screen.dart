@@ -399,7 +399,7 @@ class _Heard extends ConsumerWidget {
     final m = heard.message, point = m.point, safe = m.need == SosNeed.safe;
     final from = point == null || me == null
         ? null
-        : '${distanceText(me!.distanceTo(point))} ${compassWord(me!.bearingTo(point))}';
+        : '${distanceText(me!.distanceTo(point))} ${tr(compassWord(me!.bearingTo(point)))}';
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -411,9 +411,9 @@ class _Heard extends ConsumerWidget {
             title: '${tr(m.need.label)} · ${m.people} ${tr(m.people == 1 ? 'person' : 'people')}',
             detail: [
               ?from,
-              heard.closeness,
+              tr(heard.closeness),
               agoText(m.sent),
-              if (m.battery case final b?) 'battery $b%',
+              if (m.battery case final b?) tr('battery {0}%', [b]),
             ].join(' · '),
             maxLines: 3,
           ),

@@ -38,7 +38,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _tamilNadu = GeoPoint(10.9, 78.4);
 
   final _map = GlobalKey<SafeMapState>();
+  final _sheet = DraggableScrollableController();
   var _following = true;
+
+  /// Whether the map already shows where the user is, or they moved it themselves.
+  var _placed = false;
   double _bearing = 0;
 
   void _follow() {
@@ -57,6 +61,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _showRoute(RoutePlan? plan, GeoPoint? goal) {
     final here = ref.read(locationProvider).point;
     _map.currentState?.showAll([?here, ...?plan?.points, ?goal]);
+  }
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
   }
 
   Future<void> _findMe() async {
@@ -78,12 +88,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.listen(locationProvider.select((l) => (l.point, l.heading)), (before, next) {
       if (going) return _follow();
       final moved = before?.$1 == null || next.$1 == null || before!.$1!.distanceTo(next.$1!) > 1500;
-      // Jump to the user the first time they are found, but not on every small movement.
-      if (moved && next.$1 != null && !choosing) {
+      // Go to the user the first time they are found, but not on every small movement.
+      if ((moved || !_placed) && next.$1 != null && !choosing) {
+        _placed = true;
         _map.currentState?.goTo(next.$1!, zoom: ref.read(locationProvider).exact ? 15 : 12);
       }
     });
     ref.listen(previewProvider, (_, next) {
+      if (going || ref.read(choiceProvider) == null || ref.read(pickedProvider) == null) return;
       if (next.hasValue && !next.isLoading) _showRoute(next.value, ref.read(pickedProvider)?.place.point);
     });
     ref.listen(journeyProvider.select((j) => j?.plan), (_, plan) {
@@ -91,8 +103,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       setState(() => _following = true);
       _follow();
     });
-    ref.listen(journeyProvider.select((j) => j == null), (_, ended) {
-      if (ended) _map.currentState?.level();
+    ref.listen(journeyProvider.select((j) => j?.status), (_, status) {
+      switch (status) {
+        case null:
+          _map.currentState?.level();
+        case JourneyStatus.arrived:
+          _map.currentState?.level(zoom: 17);
+        case JourneyStatus.directionOnly || JourneyStatus.noSafeWay:
+          _showRoute(null, ref.read(journeyProvider)?.place.point);
+        case JourneyStatus.finding || JourneyStatus.going:
+          break;
+      }
+    });
+    ref.listen(choiceProvider.select((c) => c == null), (_, closed) {
+      if (closed && ref.read(journeyProvider) == null) _map.currentState?.level();
+    });
+    ref.listen(mapAgainProvider, (_, _) {
+      if (_sheet.isAttached) _sheet.reset();
+      _map.currentState?.level();
     });
 
     final List<GeoPoint>? route = going
@@ -132,6 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onDanger: going ? null : (id) => showDanger(context, id),
                 onHold: going || choosing ? null : (at) => openReport(context, at),
                 onTouched: () {
+                  _placed = true;
                   if (going && _following) setState(() => _following = false);
                 },
               ),
@@ -180,9 +209,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (going)
                 Positioned(left: 0, right: 0, bottom: 0, child: JourneyControls(journey))
               else if (choosing)
-                ChooseSheet(key: ValueKey(choice.hazard), start: sheet)
+                ChooseSheet(
+                  key: ValueKey(choice.hazard),
+                  start: sheet,
+                  highest: box.maxHeight - top - 78 * min(scale, 1.4),
+                )
               else
-                HomeSheet(start: sheet),
+                HomeSheet(
+                  controller: _sheet,
+                  start: sheet,
+                  highest: box.maxHeight - top - 92 * min(scale, 1.4),
+                ),
             ],
           );
         },

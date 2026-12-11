@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:disaster_evacuation_app/core/geo.dart';
+import 'package:disaster_evacuation_app/core/words.dart';
 import 'package:disaster_evacuation_app/features/hazards/hazard.dart';
 import 'package:disaster_evacuation_app/features/places/place.dart';
 import 'package:disaster_evacuation_app/features/routing/route_models.dart';
@@ -109,8 +110,9 @@ List<String> reasons(Place p, Situation s) => [
   if (p.government && p.kind != PlaceKind.hospital) 'Government building',
   if (p.emergencyRoom) 'Has an emergency room',
   if (s.hazard == Hazard.flood && s.height != null && p.height - s.height! >= 3)
-    'About ${(p.height - s.height!).round()} m higher than you',
-  if ((s.hazard == Hazard.cyclone || s.hazard == Hazard.tsunami) && p.seaKm < 60) '${p.seaKm.round()} km from the sea',
-  if (s.hazard == Hazard.tsunami && p.height >= 30) '${p.height} m above the sea',
+    tr('About {0} m higher than you', [(p.height - s.height!).round()]),
+  if ((s.hazard == Hazard.cyclone || s.hazard == Hazard.tsunami) && p.seaKm < 60)
+    tr('{0} km from the sea', [p.seaKm.round()]),
+  if (s.hazard == Hazard.tsunami && p.height >= 30) tr('{0} m above the sea', [p.height]),
   if (s.hazard == Hazard.gasLeak && s.windFrom != null) 'Not downwind of you',
 ];

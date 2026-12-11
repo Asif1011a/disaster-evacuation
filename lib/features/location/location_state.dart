@@ -99,6 +99,7 @@ class LocationNotifier extends Notifier<Whereabouts> {
       problem = LocationProblem.noFix;
     }
     state = state.copyWith(searching: false, problem: problem, clearProblem: problem == null);
+    if (problem == null && _stream == null) _listen(LocationAccuracy.high, 15);
   }
 
   Future<LocationProblem?> _check({required bool ask}) async {
@@ -112,19 +113,29 @@ class LocationNotifier extends Notifier<Whereabouts> {
     };
   }
 
-  /// Keeps the position up to date while someone is on the move.
-  void follow() {
-    _stream ??= Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 3),
-    ).listen(_use, onError: (_) => stopFollowing());
+  /// Follows every few steps, for live directions.
+  void follow() => _listen(LocationAccuracy.bestForNavigation, 3);
+
+  /// Back to the lighter updates used while the app is on screen.
+  void stopFollowing() {
+    if (_stream != null) _listen(LocationAccuracy.high, 15);
   }
 
-  void stopFollowing() {
+  /// Saves battery while the app is not on screen.
+  void pause() {
     _stream?.cancel();
     _stream = null;
   }
 
+  void _listen(LocationAccuracy accuracy, int metres) {
+    _stream?.cancel();
+    _stream = Geolocator.getPositionStream(
+      locationSettings: LocationSettings(accuracy: accuracy, distanceFilter: metres),
+    ).listen(_use, onError: (_) => pause());
+  }
+
   void chooseDistrict(District district) {
+    pause();
     _set(Whereabouts(point: district.centre, time: DateTime.now(), district: district.name, chosen: true));
   }
 
@@ -159,5 +170,19 @@ class LocationNotifier extends Notifier<Whereabouts> {
       'district': next.district,
       'chosen': next.chosen,
     }));
+  }
+}
+
+/// Where the user is, but only after they have moved 150 m. For lists that take work to make.
+final roughPointProvider = NotifierProvider<RoughPoint, GeoPoint?>(RoughPoint.new);
+
+class RoughPoint extends Notifier<GeoPoint?> {
+  @override
+  GeoPoint? build() {
+    ref.listen(locationProvider.select((l) => l.point), (_, next) {
+      final last = state;
+      if (next == null || last == null || last.distanceTo(next) > 150) state = next;
+    });
+    return ref.read(locationProvider).point;
   }
 }
